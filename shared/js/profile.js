@@ -29,8 +29,9 @@ window.Profile = (function () {
       + '</div>'
       // The two 6-digit codes of a pickleball page (only the Master Admin sees this part).
       + '<div class="profrow codes" id="profCodes" hidden>'
-      +   '<div class="profwho"><b>Access codes</b><span>6 digits. Your own code opens your page and does everything. A Sub Admin code is for people who may only look, mark players paid or unpaid and pick a session; leave it empty for no Sub Admin access.</span>'
-      +     '<label for="profGm">Your code (Master Admin)</label><input id="profGm" type="text" inputmode="numeric" maxlength="6" autocomplete="off">'
+      +   '<div class="profwho"><b>Access codes</b><span>6 digits. Your own code opens your page and does everything. A Sub Admin code is for people who may only look, mark players paid or unpaid and pick a session; leave it empty for no Sub Admin access. To change either code, type your current code.</span>'
+      +     '<label for="profCurrent">Your current code (Master Admin)</label><input id="profCurrent" type="password" inputmode="numeric" maxlength="6" autocomplete="off">'
+      +     '<label for="profGm">New code for you (leave empty to keep it)</label><input id="profGm" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Keep my code">'
       +     '<label for="profAdmin">Sub Admin code</label><input id="profAdmin" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="None">'
       +     '<div class="profbtns"><button type="button" id="profCodesSave">Save codes</button></div></div>'
       + '</div>'
@@ -46,7 +47,7 @@ window.Profile = (function () {
     el('profLogoDel').addEventListener('click', function () { remove('logo'); });
     el('profQrDel').addEventListener('click', function () { remove('qr'); });
     el('profCodesSave').addEventListener('click', saveCodes);
-    ['profGm', 'profAdmin'].forEach(function (id) {
+    ['profCurrent', 'profGm', 'profAdmin'].forEach(function (id) {
       el(id).addEventListener('input', function () { el(id).value = el(id).value.replace(/\D/g, '').slice(0, 6); });
     });
   }
@@ -56,21 +57,28 @@ window.Profile = (function () {
     var box = el('profCodes');
     box.hidden = FeesCore.role() !== 'gm';
     if (box.hidden) return;
+    el('profCurrent').value = '';
     el('profGm').value = '';
     el('profAdmin').value = '';
+    // The page never gets your own code back (only the Sub Admin code, which you hand out): you type your current code to change anything.
     call('access', 'access', undefined, 'GET')
-      .then(function (data) { el('profGm').value = data.gm || ''; el('profAdmin').value = data.admin || ''; })
+      .then(function (data) { el('profAdmin').value = data.admin || ''; })
       .catch(function (err) { message(err.message, true); });
   }
 
   function saveCodes() {
-    var gm = el('profGm').value, admin = el('profAdmin').value;
-    if (!/^\d{6}$/.test(gm)) { message('Your code must be 6 digits.', true); return; }
+    var current = el('profCurrent').value, gm = el('profGm').value, admin = el('profAdmin').value;
+    if (!/^\d{6}$/.test(current)) { message('Type your current code (6 digits) to change the codes.', true); return; }
+    if (gm && !/^\d{6}$/.test(gm)) { message('Your new code must be 6 digits.', true); return; }
     if (admin && !/^\d{6}$/.test(admin)) { message('The Sub Admin code must be 6 digits, or empty.', true); return; }
-    if (gm === admin) { message('The two codes must be different.', true); return; }
+    if ((gm || current) === admin) { message('The two codes must be different.', true); return; }
     message('Saving...', false);
-    call('access', 'access', { gm: gm, admin: admin })
-      .then(function () { message(admin ? 'Codes saved. Anyone unlocked with an old code is asked again.' : 'Saved. There is no Sub Admin access now.', false); })
+    call('access', 'access', { current: current, gm: gm, admin: admin })
+      .then(function () {
+        el('profCurrent').value = '';
+        el('profGm').value = '';
+        message(gm ? 'Codes saved. Use your new code next time you are asked.' : (admin ? 'Codes saved. Anyone unlocked with an old Sub Admin code is asked again.' : 'Saved. There is no Sub Admin access now.'), false);
+      })
       .catch(function (err) { message(err.message, true); });
   }
 
