@@ -117,7 +117,13 @@
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('header img.logo') && !FC.loading) { e.preventDefault(); openLogo(); }
   });
 
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { FC.closeDialog(); closeQr(); closeLogo(); } });
+  // Escape closes the popup in front only (it used to close all three at once).
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (Esc.mine(e, 'overlay')) FC.closeDialog();
+    if (Esc.mine(e, 'qrOverlay')) closeQr();
+    if (Esc.mine(e, 'logoOverlay')) closeLogo();
+  });
 
   document.getElementById('btnConfirm').addEventListener('click', function () {
     if (FC.busy || FC.pendingId === null) return;

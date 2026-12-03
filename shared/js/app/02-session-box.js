@@ -91,6 +91,11 @@
   var INFO = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="5.1" r="1" fill="currentColor"/></svg>';
   var EYE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 
+  // What a history row's buttons say it is about, for a screen reader: the date, plus the title and times so two sessions on one day differ.
+  function rowName(s) {
+    return FA.prettyDate(s.date, false) + (s.title ? ', ' + s.title : '') + (FA.whenOf(s) ? ', ' + FA.whenOf(s) : '');
+  }
+
   function rowButton(className, act, id, label, html) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -187,7 +192,7 @@
   }
   if (FA.el('btnSumClose')) {
     FA.el('btnSumClose').addEventListener('click', function () { FA.el('sumOverlay').style.display = 'none'; });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') FA.el('sumOverlay').style.display = 'none'; });
+    document.addEventListener('keydown', function (e) { if (Esc.mine(e, 'sumOverlay')) FA.el('sumOverlay').style.display = 'none'; });
   }
 
   // One row per session: the date (with "Current" or, for the owner, a "Make current" link), the profit, a
@@ -275,6 +280,7 @@
       // Any session can be put on the page (a host or Sub Admin; one of another sport opens that sport's page): a past one too, to settle who has paid.
       if (!isCurrent && !FA.guest() && !row.archived) {   // (an older session is only looked at: it cannot be put on the page)
         var showBtn = rowButton('showbtn', here ? 'make' : 'open', s.id, 'Show on page');
+        showBtn.setAttribute('aria-label', 'Show on page: ' + rowName(s));   // (starts with what the button says; the rows differ by their date)
         if (!here) showBtn.setAttribute('data-code', row.code);
         left.appendChild(showBtn);
       }
@@ -287,8 +293,8 @@
       if (!FA.guest() && (row.archived || isOver(row))) right.appendChild(profit);   // a guest sees no profit, not even as hashes; a coming session has none to show yet
       // See who came and delete: on every session of the account, whichever sport it belongs to (a session of another sport is reached
       // through that sport's page; its buttons carry the page's code).
-      var infoBtn = FA.guest() ? null : rowButton('info', 'info', s.id, 'Summary of ' + FA.prettyDate(s.date, false), INFO);
-      var viewBtn = rowButton('view', 'view', s.id, 'See who came on ' + FA.prettyDate(s.date, false), EYE);
+      var infoBtn = FA.guest() ? null : rowButton('info', 'info', s.id, 'Summary of ' + rowName(s), INFO);
+      var viewBtn = rowButton('view', 'view', s.id, 'See who came on ' + rowName(s), EYE);
       if (!here) { viewBtn.setAttribute('data-code', row.code); if (infoBtn) infoBtn.setAttribute('data-code', row.code); }
       if (infoBtn) right.appendChild(infoBtn);
       right.appendChild(viewBtn);

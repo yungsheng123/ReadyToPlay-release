@@ -108,5 +108,5 @@
   document.getElementById('btnActClose').addEventListener('click', close);
   document.getElementById('btnActX').addEventListener('click', close);   // the same, pinned at the top right
   overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  document.addEventListener('keydown', function (e) { if (Esc.mine(e, overlay)) close(); });
 })();

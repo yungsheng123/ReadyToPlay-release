@@ -305,7 +305,9 @@ body[data-view="leaderboard"] #pvLeaderboard, body[data-view="players"] #pvPlaye
 .tagchip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 11px; line-height: 1.5;
            background: var(--field); color: var(--green-text); border: 1px solid var(--line); }
 .tagchip.free { background: var(--paid-chip); color: var(--paid-chip-text); border-color: var(--paid-line); }
-button.tagchip { cursor: pointer; padding: 2px 9px; font-size: 11px; border-radius: 99px; }
+button.tagchip { cursor: pointer; padding: 2px 9px; font-size: 11px; border-radius: 99px; position: relative; }
+/* The chip looks the same, but the area that answers a tap is at least 24 px high (the smallest comfortable target). */
+button.tagchip::after { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 24px; transform: translateY(-50%); }
 button.tagchip.add { background: transparent; border-style: dashed; color: var(--muted); }
 button.tagfilter { padding: 4px 10px; font-size: 12px; border-radius: 99px; background: var(--card); color: var(--text); border: 1px solid var(--line); }
 button.tagfilter.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }

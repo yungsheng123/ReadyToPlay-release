@@ -23,6 +23,177 @@
   moved.passInHeader = true;
   window.fetch = moved;
 })();
+// The Escape key: it closes ONLY the popup on top (the one you see in front), never every popup that happens to be open, and a popup with text
+// typed into it asks for a second Escape first (what was typed is not thrown away by one stray key press).
+// Every popup that listens for Escape asks Esc.mine(event, popupElement) first; popups with typed text also ask Esc.closeOk(event, popupElement).
+(function () {
+  var SELECTOR = '[id$="Overlay"], #overlay, #moreSheet';   // (every popup layer of the pages)
+
+  // The popup layer in front: the highest z-index, and of equal ones the later in the page (that is how the browser stacks them).
+  function topOverlay() {
+    var best = null, bestZ = -1;
+    Array.prototype.forEach.call(document.querySelectorAll(SELECTOR), function (el) {
+      var cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      var z = parseInt(cs.zIndex, 10) || 0;
+      if (z >= bestZ) { best = el; bestZ = z; }
+    });
+    return best;
+  }
+
+  // Worked out ONCE when the key goes down (before any popup has closed), so a popup that closes itself does not make the one below it
+  // think it is now on top within the same key press.
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') e.escTop = topOverlay(); }, true);
+
+  window.Esc = {
+    // Is this Escape for the popup `el` (an element or its id)? True when no popup layer is open at all (the handler then does nothing harmful).
+    mine: function (e, el) {
+      if (!e || e.key !== 'Escape') return false;
+      var top = e.escTop;
+      if (!top) return true;
+      var mine = typeof el === 'string' ? document.getElementById(el) : el;
+      return top === mine || (!!mine && top.contains(mine));
+    },
+    // For a popup with typed text: watches the popup (typing marks it; closing it clears the mark).
+    guard: function (el) {
+      if (!el || el.escGuarded) return;
+      el.escGuarded = true;
+      var mark = function () { el.escDirty = true; };
+      el.addEventListener('input', mark);
+      el.addEventListener('change', mark);
+      new MutationObserver(function () {
+        if (getComputedStyle(el).display === 'none') { el.escDirty = false; el.escWarned = 0; }
+      }).observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    },
+    // May the popup close now? Yes when nothing was typed, or when this is the second Escape within 4 seconds.
+    closeOk: function (e, el) {
+      var mine = typeof el === 'string' ? document.getElementById(el) : el;
+      if (!mine || !mine.escDirty) return true;
+      var now = Date.now();
+      if (mine.escWarned && now - mine.escWarned < 4000) return true;
+      mine.escWarned = now;
+      if (window.AppShell && AppShell.notify) AppShell.notify({ kind: 'multi', title: 'Press Escape again to close', sub: 'What you typed here will be lost.', ms: 4000 });
+      return false;
+    }
+  };
+
+  // ---- Focus for keyboard and screen-reader users ------------------------------------------------------------------------------------
+  // While a popup is open: focus moves into it, Tab and Shift+Tab stay inside the popup in front (they no longer wander into the page behind),
+  // the page behind does not scroll, and when the popup closes the focus goes back to what opened it. Every popup is also named as a dialog.
+  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function isShown(el) {
+    if (!el.getClientRects().length) return false;
+    var cs = getComputedStyle(el);
+    return cs.visibility !== 'hidden';
+  }
+
+  function focusablesIn(root) {
+    return Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), isShown);
+  }
+
+  function panelOf(overlay) { return overlay.querySelector('[role="dialog"]') || overlay.firstElementChild || overlay; }
+
+  // A popup without a dialog role (most are plain layers) is made one: the panel is the dialog, named by its heading.
+  function nameDialog(overlay) {
+    if (overlay.querySelector('[role="dialog"]')) return;
+    var panel = overlay.firstElementChild;
+    if (!panel) return;
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    // Named by pointing at its heading (not by copying the text), so a popup that is reused for several things keeps the right name.
+    var heading = panel.querySelector('h1, h2, h3, h4, [id$="Title"], [class*="title"]');
+    if (heading) {
+      if (!heading.id) heading.id = 'dlgname' + (++nameCount);
+      panel.setAttribute('aria-labelledby', heading.id);
+    } else {
+      panel.setAttribute('aria-label', 'Dialog');
+    }
+  }
+  var nameCount = 0;
+
+  var stack = [];                 // the popups open now, oldest first: { el, opener }
+  var lastFocus = null, prevFocus = null;   // the last two things the person focused or pressed (what opened a popup is one of them)
+
+  function remember(e) {
+    var t = e.target && e.target.closest ? e.target.closest('button, a[href], input, select, textarea, [role="button"], [tabindex]') : null;
+    if (!t || t === lastFocus) return;
+    prevFocus = lastFocus;
+    lastFocus = t;
+  }
+  document.addEventListener('focusin', remember, true);
+  document.addEventListener('pointerdown', remember, true);   // (Safari does not focus a button when it is pressed)
+
+  function openNow() {
+    return Array.prototype.filter.call(document.querySelectorAll(SELECTOR), function (el) {
+      var cs = getComputedStyle(el);
+      return cs.display !== 'none' && cs.visibility !== 'hidden';
+    });
+  }
+
+  var scheduled = false;
+  function reconcile() {
+    scheduled = false;
+    var now = openNow();
+    // Popups that closed: focus returns to what opened the one that was in front, unless focus is already somewhere sensible.
+    var closed = stack.filter(function (s) { return now.indexOf(s.el) === -1; });
+    if (closed.length) {
+      stack = stack.filter(function (s) { return now.indexOf(s.el) !== -1; });
+      var last = closed[closed.length - 1];
+      var active = document.activeElement;
+      var lost = !active || active === document.body || closed.some(function (s) { return s.el.contains(active); });
+      var opener = last.opener;
+      if (lost && opener && document.body.contains(opener) && isShown(opener) && !opener.disabled) {
+        try { opener.focus({ preventScroll: true }); } catch (err) { }
+      }
+    }
+    // Popups that opened: named, and focus moved in (to the dialog itself, so a screen reader announces it, never straight onto a button).
+    now.forEach(function (el) {
+      if (stack.some(function (s) { return s.el === el; })) return;
+      var from = lastFocus && !el.contains(lastFocus) ? lastFocus : (prevFocus && !el.contains(prevFocus) ? prevFocus : null);
+      stack.push({ el: el, opener: from });
+      nameDialog(el);
+      if (!el.contains(document.activeElement)) {
+        var panel = panelOf(el);
+        if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
+        try { panel.focus({ preventScroll: true }); } catch (err) { }
+      }
+    });
+    // The page behind does not scroll. Its scroll bar goes away with it, so the room it took is kept (the page does not jump sideways).
+    var locked = document.body.classList.contains('modalopen');
+    if (now.length > 0 && !locked) document.body.style.setProperty('--sbw', Math.max(0, window.innerWidth - document.documentElement.clientWidth) + 'px');
+    document.body.classList.toggle('modalopen', now.length > 0);
+  }
+
+  function schedule() { if (!scheduled) { scheduled = true; requestAnimationFrame(reconcile); } }
+  // Only a change to a popup layer itself (shown, hidden) matters: the many style changes elsewhere (a drag, a chip) are ignored.
+  function isLayer(n) { return n && n.nodeType === 1 && n.matches && n.matches(SELECTOR); }
+  new MutationObserver(function (records) {
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i];
+      if (r.type === 'attributes' ? isLayer(r.target) : Array.prototype.some.call(r.addedNodes, isLayer)) { schedule(); return; }
+    }
+  }).observe(document.documentElement, { attributes: true, subtree: true, childList: true, attributeFilter: ['style', 'class', 'hidden'] });
+
+  // Tab stays in the popup in front.
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || e.defaultPrevented) return;
+    var top = topOverlay();
+    if (!top) return;
+    var items = focusablesIn(top);
+    var panel = panelOf(top);
+    if (!items.length) { e.preventDefault(); panel.focus({ preventScroll: true }); return; }
+    var first = items[0], lastItem = items[items.length - 1], active = document.activeElement;
+    if (!top.contains(active) || active === panel) {
+      e.preventDefault();
+      (e.shiftKey ? lastItem : first).focus();
+    } else if (e.shiftKey && active === first) {
+      e.preventDefault(); lastItem.focus();
+    } else if (!e.shiftKey && active === lastItem) {
+      e.preventDefault(); first.focus();
+    }
+  }, true);
+})();
 (function () {
   var FC = window.FeesCoreParts = window.FeesCoreParts || {};
   // What other files use from this one:

@@ -188,9 +188,21 @@
       }).then(function (r) {
         return r.json().catch(function () { return null; }).then(function (data) {
           if (r.ok && data && data.token) {
-            try { sessionStorage.setItem(FC.TOKEN_KEY, data.token); } catch (e2) { }
+            // The pass is kept in this tab's storage. A browser that blocks it (private mode, blocked site data) would reload the page with no pass
+            // and show this screen again for ever: say so instead.
+            var kept = false;
+            try { sessionStorage.setItem(FC.TOKEN_KEY, data.token); kept = sessionStorage.getItem(FC.TOKEN_KEY) === data.token; } catch (e2) { }
+            var carryOn = !!onUnlocked && data.role === FC.role;
+            if (!kept && !carryOn) {
+              input.value = '';
+              checking = false;
+              err.textContent = 'This browser is blocking site storage, so the page cannot stay unlocked. Allow site data for this site (or leave private browsing) and try again.';
+              input.disabled = false;
+              input.focus();
+              return;
+            }
             // Over an open page, the same kind of code (Master or Sub Admin) carries straight on; another kind of code needs the page drawn again.
-            if (onUnlocked && data.role === FC.role) {
+            if (carryOn) {
               FC.token = data.token;
               gate.parentNode.removeChild(gate);
               document.body.classList.remove('locked');

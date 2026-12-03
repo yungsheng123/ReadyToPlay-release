@@ -250,7 +250,7 @@
   if (FA.owner) {
     FA.el('pmTagsEdit').addEventListener('click', openTg);
     FA.el('tgDone').addEventListener('click', closeTg);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && FA.el('tgOverlay').style.display === 'flex') closeTg(); });
+    document.addEventListener('keydown', function (e) { if (Esc.mine(e, 'tgOverlay') && FA.el('tgOverlay').style.display === 'flex') closeTg(); });
     FA.el('tgList').addEventListener('click', function (e) {
       var li = e.target.closest('li[data-tag]');
       if (!li) return;

@@ -415,6 +415,12 @@
       .then(function (t) {
         target = t;
         try { sessionStorage.setItem('autobot.pin.' + t.code, t.token); } catch (e) { }
+        // The sport's page now exists: the page knows it at once (the sport chips and the "each sport" notes), even when the session below is
+        // refused (a clash of times) and the page stays here instead of going there.
+        if (!FA.mySports.some(function (l) { return l.sport === t.sport; })) {
+          FA.mySports.push({ sport: t.sport, name: FA.sportName(t.sport), code: t.code });
+          FA.renderSportLabels();
+        }
         return fetch(FA.ROOT + 'api/' + t.sport + '/sessions?u=' + encodeURIComponent(t.code) + '&t=' + encodeURIComponent(t.token), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Lean': '1', 'X-Tz-Offset': String(new Date().getTimezoneOffset()) },
@@ -507,13 +513,14 @@
   FA.el('btnSessionCancel').addEventListener('click', sessionBack);
   FA.el('btnSessionCreate').addEventListener('click', sessionPrimary);
   FA.el('btnSessionSkip').addEventListener('click', function () { createSession([]); });
+  // Escape closes the popup in front only (it used to close all of these at once); the new-session sheet, with text typed into it, asks for a second Escape.
+  Esc.guard(FA.el('sessionOverlay'));
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    closeSessionDialog();
-    FA.closeViewDialog();
-    FA.closeTx();
-    FA.closeDeleteDialog();
-    FA.closeCalc();
-    FA.closePm();
+    if (Esc.mine(e, 'sessionOverlay') && Esc.closeOk(e, 'sessionOverlay')) closeSessionDialog();
+    if (Esc.mine(e, 'viewOverlay')) FA.closeViewDialog();
+    if (Esc.mine(e, 'txOverlay')) FA.closeTx();
+    if (Esc.mine(e, 'deleteOverlay')) FA.closeDeleteDialog();
+    if (Esc.mine(e, 'pmOverlay')) FA.closePm();
   });
 })();

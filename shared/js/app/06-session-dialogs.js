@@ -159,7 +159,7 @@
   });
   FA.el('btnHistClose').addEventListener('click', closeHistory);
   FA.el('btnHistX').addEventListener('click', closeHistory);   // the same, pinned at the top right
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeHistory(); });
+  document.addEventListener('keydown', function (e) { if (Esc.mine(e, 'histOverlay')) closeHistory(); });
 
   // ---- Edit session: title, times, location, court cost and description of the current session (not its date) ------------------------
   var editOverlay = FA.el('editOverlay');
@@ -227,7 +227,8 @@
     FA.el('btnEditSession').addEventListener('click', function () { FA.closeSessMenu(); openEdit(); });
     FA.el('btnEditCancel').addEventListener('click', closeEdit);
     FA.el('btnEditSave').addEventListener('click', saveEdit);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeEdit(); });
+    Esc.guard(editOverlay);   // (a changed title or description is not thrown away by one Escape)
+    document.addEventListener('keydown', function (e) { if (Esc.mine(e, editOverlay) && Esc.closeOk(e, editOverlay)) closeEdit(); });
   }
   FA.el('histList').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-act]');

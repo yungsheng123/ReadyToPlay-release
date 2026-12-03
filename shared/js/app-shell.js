@@ -181,7 +181,7 @@ window.AppShell = (function () {
       }
       if (e.target === moreSheet) closeMore();
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMore(); });
+    document.addEventListener('keydown', function (e) { if (Esc.mine(e, moreSheet)) closeMore(); });
 
     tabbar.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-tab]');

@@ -328,7 +328,7 @@
     FA.el('btnBringCancel').addEventListener('click', closeBring);
     FA.el('btnBringAdd').addEventListener('click', addBrought);
     bringOverlay.addEventListener('click', function (e) { if (e.target === bringOverlay) closeBring(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeBring(); });
+    document.addEventListener('keydown', function (e) { if (Esc.mine(e, bringOverlay)) closeBring(); });
   }
   function addKnown(id) {
     if (FA.pBusy || inSession(id)) return;

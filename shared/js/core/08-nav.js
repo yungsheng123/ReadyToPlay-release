@@ -68,7 +68,7 @@
     closeSwitch();
     FC.showView(FC.viewKey(v));
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSwitch(); });
+  document.addEventListener('keydown', function (e) { if (Esc.mine(e, 'switchOverlay')) closeSwitch(); });
 
   // Going to someone else's page asks first; coming back to your own page does not.
   function askSwitch(v) {

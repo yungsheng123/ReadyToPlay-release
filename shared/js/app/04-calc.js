@@ -256,7 +256,7 @@
   }
 
   FA.el('btnCalcClose').addEventListener('click', FA.closeCalc);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') FA.closeCalc(); });
+  document.addEventListener('keydown', function (e) { if (Esc.mine(e, 'calcOverlay')) FA.closeCalc(); });   // (closing saves the numbers, so nothing is lost)
 
   // The quantities the players who have paid add up to (the server counts the same way): Female or Male as saved, Regular when tagged Regular (an older tag "Adhoc" counts too).
   function countsFromList(everyone) {   // everyone: a Fixed Rate session that contains unpaid players

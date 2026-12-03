@@ -146,6 +146,15 @@ window.SessionCalendar = (function () {
       label.appendChild(dayName);
       label.appendChild(num);
       c.appendChild(label);
+      // For a screen reader the day is a group that says its full date and what is on it ("Thursday 3 December 2026, today, 2 sessions"),
+      // not just "3"; the visible number and weekday abbreviation are hidden from it (they would be read twice).
+      dayName.setAttribute('aria-hidden', 'true');
+      num.setAttribute('aria-hidden', 'true');
+      var daySessions = (byDate[iso] || []).length;
+      c.setAttribute('role', 'group');
+      c.setAttribute('aria-label', FULL_DATE.format(new Date(y, m, d)) + (iso === todayIso ? ', today' : '') + (iso < todayIso ? ', past' : '') +
+        (daySessions ? ', ' + daySessions + (daySessions === 1 ? ' session' : ' sessions') : ', no sessions') +
+        (dayHolidays.length ? ', holiday: ' + dayHolidays.map(function (h) { return h.name + (h.area ? ' (' + h.area + ')' : ''); }).join(', ') : ''));
       var pills = document.createElement('div');
       pills.className = 'pills';
       c.appendChild(pills);
@@ -236,6 +245,8 @@ window.SessionCalendar = (function () {
     if (s.endTime) return ' (until ' + clockText(s.endTime) + ')';
     return '';
   }
+
+  var FULL_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });   // (made once: it is used for every day drawn)
 
   function cell(extra) {
     var c = document.createElement('div');
@@ -567,7 +578,8 @@ window.SessionCalendar = (function () {
     el('csYes').addEventListener('click', remove);
     el('csName').addEventListener('keydown', function (e) { if (e.key === 'Enter') el('csRemark').focus(); });
     el('csRemark').addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.style.display === 'flex') closeDialog(); });
+    Esc.guard(overlay);   // (a typed calendar title or remark is not thrown away by one Escape)
+    document.addEventListener('keydown', function (e) { if (Esc.mine(e, overlay) && overlay.style.display === 'flex' && Esc.closeOk(e, overlay)) closeDialog(); });
 
     el('calGrid').addEventListener('pointerdown', function (e) {
       if (e.button > 0 || saving) return;

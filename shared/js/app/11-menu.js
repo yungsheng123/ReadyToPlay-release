@@ -126,7 +126,8 @@
       shareOverlay.style.display = 'flex';
     });
     FA.el('shareClose').addEventListener('click', function () { shareOverlay.style.display = 'none'; });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shareOverlay.style.display = 'none'; });
+    Esc.guard(shareOverlay);   // (an edited welcome message is not thrown away by one Escape)
+    document.addEventListener('keydown', function (e) { if (Esc.mine(e, shareOverlay) && Esc.closeOk(e, shareOverlay)) shareOverlay.style.display = 'none'; });
     FA.el('shareCopy').addEventListener('click', function () {
       var text = shareMsgBox.value;
       function fallback() {

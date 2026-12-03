@@ -1,6 +1,6 @@
 /* Court green theme. Colours live in the variables below; the dark scheme only swaps those values. */
 :root {
-  --bg: #eef6ef; --card: #ffffff; --field: #f4faf5; --text: #14301c; --muted: #5f7f67; --line: #d3e4d6;
+  --bg: #eef6ef; --card: #ffffff; --field: #f4faf5; --text: #14301c; --muted: #57755f; --line: #d3e4d6;
   --hero: #166534; --hero-text: #ffffff; --hero-muted: #bbf7d0;
   --green-text: #166534;
   --unpaid-bg: #fff5f5; --unpaid-line: #f1c5c5; --unpaid-text: #7f1d1d; --unpaid-chip: #fee2e2; --unpaid-chip-text: #991b1b;
@@ -278,6 +278,9 @@ body[data-view="calendar"] #calView { display: block; }
 
 /* The 6-digit code screen of a pickleball page */
 body.locked { overflow: hidden; }
+body.modalopen { overflow: hidden; padding-right: calc(16px + var(--sbw, 0px)); }   /* a popup is open: the page behind does not scroll (and keeps the room its scroll bar took) */
+/* The popup itself takes the focus when it opens (so a screen reader announces it); it needs no ring of its own. */
+[role="dialog"][tabindex="-1"]:focus { outline: none; }
 #gate { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); }
 #gateForm { width: 100%; max-width: 320px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px 20px; text-align: center; }
 #gateForm .lock { width: 40px; height: 40px; color: var(--green-text); margin: 0 auto 6px; display: block; }
@@ -293,7 +296,7 @@ body.admin .p { cursor: pointer; }
 /* One colour theme for each way of looking at a pickleball page. The Master Admin (GM) keeps the green above; the Sub Admin is
    blue and a guest (the general link) is purple. Only the page's own colours change: paid stays green and unpaid stays red. */
 body.admin {
-  --bg: #eef3fb; --field: #f3f7fd; --text: #14263f; --muted: #5f7391; --line: #d3dfef;
+  --bg: #eef3fb; --field: #f3f7fd; --text: #14263f; --muted: #5b6e8b; --line: #d3dfef;
   --hero: #1d4ed8; --hero-muted: #bfdbfe; --green-text: #1d4ed8; --accent: #1d4ed8; --accent-text: #ffffff;
 }
 body.guest, body[data-guest] {
