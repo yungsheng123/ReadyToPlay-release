@@ -88,9 +88,11 @@
     FA.flush()
       .then(function (ok) {
         if (!ok) throw new Error('The calculator numbers could not be saved first');
-        return FeesCore.api('POST', '/ledger', { type: txType, amount: cents, remark: remark }, null);
+        // The key stays the same while the same entry is sent again (the answer was lost): the server enters it once.
+        return FeesCore.api('POST', '/ledger', { type: txType, amount: cents, remark: remark, key: FA.sendKey('ledger', txType + '|' + cents + '|' + remark) }, null);
       })
       .then(function (data) {
+        FA.forgetSendKey('ledger');
         FA.closeTx();
         FeesCore.clearError();
         FA.applyAnswer(data);

@@ -101,7 +101,7 @@ window.Profile = (function () {
 
   function close() { if (overlay) overlay.style.display = 'none'; }
 
-  function call(kind, path, body, method) {
+  function call(kind, path, body, method, afterNewCode) {
     var api = (window.APP_ROOT != null ? window.APP_ROOT : '../') + 'api/';
     var where = kind === 'access' ? api + (FeesCore.sport() || document.body.getAttribute('data-sport') || 'pickleball') + '/' : api + 'profile/';
     return fetch(where + path + '?u=' + encodeURIComponent(FeesCore.code) + FeesCore.tokenParam(), {
@@ -112,7 +112,9 @@ window.Profile = (function () {
       FeesCore.noteResponse(r);
       return r.json().catch(function () { return null; }).then(function (data) {
         if (r.ok) return data;
-        if (r.status === 401) FeesCore.relock(true);   // the pass ran out: ask for the code again
+        // The pass ran out: ask for the code over the page (what is typed stays), then send this call once more.
+        if (r.status === 401 && FeesCore.role() && !afterNewCode) return FeesCore.reauth().then(function () { return call(kind, path, body, method, true); });
+        if (r.status === 401) FeesCore.relock(true);
         var err = new Error((data && (data.Message || data.message)) || 'Server returned ' + r.status);
         err.status = r.status;
         throw err;
@@ -194,6 +196,8 @@ window.Profile = (function () {
   }
 
   function remove(kind) {
+    // A picture the host uploaded is gone for good once removed: ask first.
+    if (!window.confirm(kind === 'qr' ? 'Remove your payment QR?\n\nPlayers will not see it again until you upload it again.' : 'Remove your logo?\n\nThe standard logo comes back. Your uploaded one is deleted.')) return;
     message('Removing...', false);
     call(kind, 'remove-' + kind)
       .then(function () {

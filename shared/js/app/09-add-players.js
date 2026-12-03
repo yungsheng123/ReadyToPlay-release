@@ -242,9 +242,12 @@
     if (FA.pBusy || !list.length) return;
     var entries = list.map(function (e) { return e.id ? { playerId: e.id } : { name: e.name, gender: e.gender }; });
     var knownIds = list.filter(function (e) { return e.id; }).map(function (e) { return e.id; });
+    // Typed guests carry a key (the same while this same row is sent again after a lost answer), so the server adds them once.
+    var batch = FA.sendKey('addMany', FA.currentId + '|' + JSON.stringify(entries));
+    entries.forEach(function (e, i) { if (!e.playerId) e.key = batch + '-' + i; });
     FA.el('btnQuickAdd').disabled = true;
     afterPlayerChange(function () { return FeesCore.api('POST', '/players/add-many', { entries: entries }); })
-      .then(function () { knownIds.forEach(FA.markJoined); queue = []; FA.renderPlayers(); })
+      .then(function () { FA.forgetSendKey('addMany'); knownIds.forEach(FA.markJoined); queue = []; FA.renderPlayers(); })
       .catch(function (err) {
         FeesCore.showError(err.body && (err.body.Message || err.body.message) ? (err.body.Message || err.body.message) : 'Could not add the players. ' + err.message);
       })

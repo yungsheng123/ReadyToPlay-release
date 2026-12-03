@@ -60,15 +60,17 @@ window.SessionCalendar = (function () {
     box.style.display = text ? 'block' : 'none';
   }
 
-  function api(method, path, body) {
+  function api(method, path, body, afterNewCode) {
     return fetch((window.APP_ROOT != null ? window.APP_ROOT : '../') + 'api/calendar' + path + (path.indexOf('?') === -1 ? '?' : '&') + 'u=' + encodeURIComponent(code) + (window.FeesCore ? FeesCore.tokenParam() : ''), {
       method: method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Tz-Offset': String(new Date().getTimezoneOffset()) },   // the time zone: the server's "today" is the host's own
       body: body === undefined ? undefined : JSON.stringify(body)
     }).then(function (r) {
       if (window.FeesCore) FeesCore.noteResponse(r);
       if (r.ok) return r.json();
-      if (r.status === 401 && window.FeesCore) FeesCore.relock(true);   // the pickleball pass ran out: ask for the code again
+      // The pickleball pass ran out: ask for the code over the page (what is typed stays), then send this call once more.
+      if (r.status === 401 && window.FeesCore && FeesCore.role() && !afterNewCode) return FeesCore.reauth().then(function () { return api(method, path, body, true); });
+      if (r.status === 401 && window.FeesCore) FeesCore.relock(true);
       // The server explains a refused request in its "Message" (e.g. "Enter a title.").
       return r.json().catch(function () { return null; }).then(function (b) {
         var e = new Error((b && (b.Message || b.message)) || 'Server returned ' + r.status);

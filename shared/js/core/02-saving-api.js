@@ -5,12 +5,17 @@
   // What other files use from this one:
   FC.busyWhile = busyWhile;
   FC.api = api;
+  FC.fetchTimed = fetchTimed;
+  FC.WRITE_TIMEOUT_MS = 25000;   // a save that has had no answer after this long is given up (the host is told, and can look and try again)
+  FC.READ_TIMEOUT_MS = 15000;
   FC.render = render;
 
   // ---- Saving state ----------------------------------------------------------------------------------
   // While anything is being saved, a see-through layer covers the page (with a "Saving..." note if it takes
   // more than a moment), so nothing can be tapped or typed until the server has answered.
   FC.busyCount = 0;
+  FC.writeSeq = 0;         // goes up when a call that changes data starts and when it ends
+  FC.writesInFlight = 0;   // calls that change data and have not been answered yet (also the quiet ones)
   var busyEl = document.createElement('div');
   busyEl.id = 'busy';
   busyEl.innerHTML = '<div class="pill" role="status"><span class="spin" aria-hidden="true"></span>Saving...</div>';
@@ -44,6 +49,35 @@
   }
   // ---------------------------------------------------------------------------------------------------
 
+  // A fetch that gives up: on a half-dead connection the browser may wait for minutes, and while a save waits the page is locked.
+  // Rejects with an error marked timeout = true (and the same words every time).
+  var TIMEOUT_TEXT = 'The server did not answer in time. Check your connection, then look at the list before you try again.';
+  var NETWORK_TEXT = 'Could not reach the server. Check your connection and try again.';
+  function fetchTimed(url, options, ms) {
+    options = options || {};
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    var controller = new AbortController();
+    var timedOut = false;
+    var timer = setTimeout(function () { timedOut = true; controller.abort(); }, ms);
+    options.signal = controller.signal;
+    return fetch(url, options).then(function (r) { clearTimeout(timer); return r; }, function (e) {
+      clearTimeout(timer);
+      if (timedOut) { var t = new Error(TIMEOUT_TEXT); t.timeout = true; throw t; }
+      throw e;
+    });
+  }
+
+  // What the host reads when a call is refused: the server's own explanation when it gave one (e.g. which player already has a link),
+  // else plain words for the usual cases, never "Server returned 429".
+  function plainMessage(status, serverText) {
+    if (status >= 500) return 'The server had a problem. Try again in a moment.';
+    if (serverText) return serverText;
+    if (status === 429) return 'Too many requests. Wait a moment, then try again.';
+    if (status === 404) return 'That was not found. It may have been removed on another device.';
+    if (status === 403) return 'You are not allowed to do that.';
+    return 'The server did not accept that (' + status + ').';
+  }
+
   // Calls api/<sport><path> with the link code (and the session, when there is one). Pass a scope as the
   // fourth argument to use another session than the current one, or null to send none. Anything that
   // changes data locks the page until it is saved; pass quiet = true for a background save that should not
@@ -53,31 +87,53 @@
     var adminMay = FC.admin && /\/(paid|mark-paid|select|show-latest)$/.test(path);
     if (FC.readOnly && method !== 'GET' && !adminMay) return Promise.reject(new Error('This page is view only'));
     var s = scopeOverride === undefined ? FC.scope : scopeOverride;
-    var url = FC.ROOT + 'api/' + FC.cfg.sport + path + '?' + FC.authQuery() + (s ? '&s=' + encodeURIComponent(s) : '');
     if (method !== 'GET') FC.liveIdle = 0;   // the page is being used: the live look goes back to every 3 seconds
-    var locks = method !== 'GET' && !quiet;
-    if (locks) beginBusy();
-    var request = fetch(url, {
-      method: method,
-      // X-Lean: this page can use the "only what changed" answers (a server that does not know it sends the whole page's data).
-      headers: { 'Content-Type': 'application/json', 'X-Lean': '1', 'X-Tz-Offset': String(new Date().getTimezoneOffset()) },   // the time zone: the server's "today" and "now" are the host's own
-      body: body === undefined ? undefined : JSON.stringify(body)
-    }).then(function (r) {
-      FC.noteResponse(r);
-      if (!r.ok) {
-        if (r.status === 401 && FC.gated) FC.relock(true);   // the pass ran out: ask for the code again
-        // The server sometimes explains itself (e.g. which player already has a link): keep that in err.body.
-        return r.json().catch(function () { return null; }).then(function (body) {
-          var e = new Error('Server returned ' + r.status);
-          e.status = r.status;
-          e.body = body;
-          throw e;
-        });
-      }
-      return r.status === 204 || r.headers.get('Content-Length') === '0' ? null : r.json().catch(function () { return null; });
-    });
-    if (!locks) return request;
-    return request.then(function (v) { endBusy(); return v; }, function (e) { endBusy(); throw e; });
+    // Every call that changes something is counted when it starts and when it ends (the quiet saves of the calculators too), so the live
+    // reload can tell that a read of the page began before one of the host's own saves and must not be drawn over it (see 10-live.js).
+    var isWrite = method !== 'GET';
+    if (isWrite) { FC.writeSeq++; FC.writesInFlight++; }
+    function writeDone() { if (isWrite) { FC.writeSeq++; FC.writesInFlight = Math.max(0, FC.writesInFlight - 1); } }
+    var locks = method !== 'GET' && !quiet;   // this call keeps the page locked until it is done
+    var held = false;
+    function hold() { if (locks && !held) { held = true; beginBusy(); } }
+    function release() { if (held) { held = false; endBusy(); } }
+    hold();
+
+    function send(afterNewCode) {
+      var url = FC.ROOT + 'api/' + FC.cfg.sport + path + '?' + FC.authQuery() + (s ? '&s=' + encodeURIComponent(s) : '');   // (read again: a new code gives a new pass)
+      return fetchTimed(url, {
+        method: method,
+        // X-Lean: this page can use the "only what changed" answers (a server that does not know it sends the whole page's data).
+        headers: { 'Content-Type': 'application/json', 'X-Lean': '1', 'X-Tz-Offset': String(new Date().getTimezoneOffset()) },   // the time zone: the server's "today" and "now" are the host's own
+        body: body === undefined ? undefined : JSON.stringify(body)
+      }, method === 'GET' ? FC.READ_TIMEOUT_MS : FC.WRITE_TIMEOUT_MS).then(function (r) {
+        FC.noteResponse(r);
+        if (!r.ok) {
+          if (r.status === 401 && FC.gated) {
+            // The pass ran out. Do not reload (everything typed and not yet saved would be lost): ask for the code in place, then send this call once more.
+            if (afterNewCode) FC.relock(true);   // still refused with the new code: start the page over, no endless loop
+            else {
+              release();   // the page must take keys while the code is typed
+              return FC.reauth().then(function () { hold(); return send(true); });
+            }
+          }
+          // The server sometimes explains itself (e.g. which player already has a link): keep that in err.body.
+          return r.json().catch(function () { return null; }).then(function (data) {
+            var e = new Error(plainMessage(r.status, data && (data.message || data.Message)));
+            e.status = r.status;
+            e.body = data;
+            throw e;
+          });
+        }
+        return r.status === 204 || r.headers.get('Content-Length') === '0' ? null : r.json().catch(function () { return null; });
+      }, function (e) {
+        if (e && (e.timeout || e.status)) throw e;
+        var n = new Error(NETWORK_TEXT);   // fetch itself failed: the phone is offline or the server is down
+        n.network = true;
+        throw n;
+      });
+    }
+    return send(false).then(function (v) { release(); writeDone(); return v; }, function (e) { release(); writeDone(); throw e; });
   }
 
   function render() {

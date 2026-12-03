@@ -176,7 +176,13 @@
   });
 
 
-  function showInvalid() { document.body.classList.add('invalid'); }
+  // The page cannot be opened with this link (e.g. a remembered code that is no longer valid). The way out is the sign-in page with ?out=1, which also
+  // forgets the remembered login (without that it would send the host straight back here).
+  function showInvalid() {
+    document.body.classList.add('invalid');
+    var back = document.getElementById('invalidBack');
+    if (back) back.href = FC.ROOT + 'login.html?out=1';
+  }
 
   // ---- Helpers for the calculators ----------------------------------------------------------------
   function money(cents) { return (cents < 0 ? '-' : '') + (Math.abs(cents) / 100).toFixed(2); }

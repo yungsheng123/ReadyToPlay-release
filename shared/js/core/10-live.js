@@ -33,14 +33,19 @@
     return false;
   }
 
-  // Something has been typed in a box and not sent yet.
+  // Something has been typed in a box and not sent yet: the box with the cursor holds text, or any box was typed in during the last few
+  // seconds (a tap elsewhere takes the cursor away but the text is still waiting to be sent).
+  FC.lastInput = 0;
+  var TYPING_QUIET_MS = 5000;
+  document.addEventListener('input', function () { FC.lastInput = Date.now(); }, true);
   function liveTyping() {
+    if (Date.now() - FC.lastInput < TYPING_QUIET_MS) return true;
     var a = document.activeElement;
     return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox' && a.type !== 'button')) && a.value.length > 0;
   }
 
   function liveSafe() {
-    return FC.busyCount === 0 && !FC.drag && !FC.editing && !liveOpenPopup() && !liveTyping() && !(FC.cfg.liveBusy && FC.cfg.liveBusy());
+    return FC.busyCount === 0 && FC.writesInFlight === 0 && !FC.drag && !FC.editing && !liveOpenPopup() && !liveTyping() && !(FC.cfg.liveBusy && FC.cfg.liveBusy());
   }
 
   function liveSchedule() {
@@ -55,9 +60,9 @@
   }
 
   function liveFetchRev() {
-    return fetch(FC.ROOT + 'api/' + FC.cfg.sport + '/rev?u=' + encodeURIComponent(FC.code) + '&t=' + encodeURIComponent(FC.token), { cache: 'no-store' })
+    return FC.fetchTimed(FC.ROOT + 'api/' + FC.cfg.sport + '/rev?u=' + encodeURIComponent(FC.code) + '&t=' + encodeURIComponent(FC.token), { cache: 'no-store' }, 10000)   // (a look that never answers must not stop the live updates for good)
       .then(function (r) {
-        if (r.status === 401) { FC.relock(true); return null; }
+        if (r.status === 401) { FC.reauth(); return null; }   // asks for the code over the page; the next look uses the new pass
         if (!r.ok) throw new Error('rev ' + r.status);
         return r.json();
       });
@@ -80,10 +85,14 @@
 
   function liveReload() {
     FC.liveDirty = false;
+    var seq = FC.writeSeq;   // how many saves had started or ended when the read began
     // (a change seen in the answer of this page's own call has not told who made it: ask, it costs no database call)
     return liveFetchRev().then(function (d) { if (d) liveBy = d.by || ''; }, function () { })
-      .then(function () { return FC.api('GET', '/init'); })
+      .then(function () { seq = FC.writeSeq; return FC.api('GET', '/init'); })
       .then(function (data) {
+        // The read takes a moment. If the host saved something meanwhile (the answer is older than that save), typed, or opened a popup, drawing
+        // it would put old numbers over what they just did: leave it, and read again at the next look.
+        if (FC.writeSeq !== seq || !liveSafe()) { FC.liveDirty = true; return; }
         FC.noticeLive = { by: liveBy };   // the card for this drawing says the change was somebody else's
         try { FC.applyInit(data); } finally { FC.noticeLive = null; }
       }, function () { FC.liveDirty = true; });   // could not read: try again at the next look
@@ -166,6 +175,9 @@
     // The pass as an address part (&t=...), for the scripts that make their own calls (profile, calendar); relock() when one is refused.
     tokenParam: function () { return FC.token ? '&t=' + encodeURIComponent(FC.token) : ''; },
     relock: FC.relock,
+    // The pass ran out: asks for the code over the page (nothing typed is lost); resolves when a right code was typed. fetchTimed: a fetch that gives up.
+    reauth: FC.reauth,
+    fetchTimed: FC.fetchTimed,
     // Call with every answer of a call the page makes itself (profile, calendar): keeps the newest pass.
     noteResponse: FC.noteResponse,
     isEmbedded: function () { return FC.embedded; },

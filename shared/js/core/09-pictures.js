@@ -8,6 +8,16 @@
   FC.updatePictures = updatePictures;
   FC.applyInit = applyInit;
   FC.showGate = showGate;
+  FC.reauth = reauth;
+
+  // The pass ran out while the page is open (the phone was offline and the pass was not renewed): ask for the code over the page and
+  // carry on from where it is. Every call that is refused meanwhile waits for the same answer. (A page without codes just starts over.)
+  var reauthWait = null;
+  function reauth() {
+    if (!FC.gated) { FC.relock(true); return new Promise(function () { }); }
+    if (!reauthWait) reauthWait = new Promise(function (resolve) { showGate(function () { reauthWait = null; resolve(); }); });
+    return reauthWait;
+  }
 
   // ---- The logo and the QR ------------------------------------------------------------------------------
   // Each host can upload their own (see profile.js). The page asks the server for them by the numbers /init sent
@@ -98,7 +108,10 @@
   }
 
   // The 6-digit code screen, shown over the page until a correct code is entered; the page then reloads with its pass.
-  function showGate() {
+  // onUnlocked (optional): the code is asked for over the page that is already open (its pass ran out while someone was using it); a right code
+  // carries on from where the page is, with everything typed and not yet saved still there, instead of reloading the page.
+  function showGate(onUnlocked) {
+    if (document.getElementById('gate')) return;   // already asking
     document.body.classList.add('locked');
     var gate = document.createElement('div');
     gate.id = 'gate';
@@ -112,6 +125,7 @@
     document.body.appendChild(gate);
     var input = document.getElementById('gatePin');
     var err = document.getElementById('gateErr');
+    if (onUnlocked) document.getElementById('gateSub').textContent = 'Your pass ran out. Type the 6-digit code to carry on: nothing you typed is lost.';
     // Locked again because nobody used the page for 30 minutes: say so.
     try {
       if (sessionStorage.getItem(FC.IDLE_KEY)) {
@@ -175,6 +189,14 @@
         return r.json().catch(function () { return null; }).then(function (data) {
           if (r.ok && data && data.token) {
             try { sessionStorage.setItem(FC.TOKEN_KEY, data.token); } catch (e2) { }
+            // Over an open page, the same kind of code (Master or Sub Admin) carries straight on; another kind of code needs the page drawn again.
+            if (onUnlocked && data.role === FC.role) {
+              FC.token = data.token;
+              gate.parentNode.removeChild(gate);
+              document.body.classList.remove('locked');
+              onUnlocked();
+              return;
+            }
             location.reload();
             return;
           }

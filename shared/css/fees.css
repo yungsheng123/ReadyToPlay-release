@@ -155,6 +155,7 @@ button.primary { background: var(--accent); color: var(--accent-text); border-co
 #invalid p { color: var(--muted); font-size: 15px; line-height: 1.5; }
 body.invalid header, body.invalid main { display: none; }
 body.invalid #invalid { display: block; }
+#invalid a.backlink { display: inline-block; margin-top: 6px; padding: 10px 20px; border-radius: 10px; background: var(--accent); color: var(--accent-text); text-decoration: none; font-size: 15px; font-weight: 500; }
 
 /* Saving: a see-through layer over everything, so nothing can be tapped while the server is answering. The
    dimming and the "Saving..." note only appear if it takes more than a moment. */
@@ -558,6 +559,7 @@ body:not(.readonly) .logobadge { display: inline-flex; }
 #notice .ni.unpaid { background: #d85a30; }
 #notice .ni.add, #notice .ni.multi { background: #378add; }
 #notice .ni.remove { background: #ba7517; }
+#notice .ni.error { background: #c0392b; }
 #notice .nt { min-width: 0; }
 #notice b { display: block; font-size: 15px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
 #notice .nt > span { display: block; font-size: 12px; opacity: .78; margin-top: 1px; }

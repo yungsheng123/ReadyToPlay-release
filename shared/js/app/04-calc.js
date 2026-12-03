@@ -30,6 +30,12 @@
   FA.payRows = false;
   FA.saveTimer = null;
   FA.pending = null;     // boxes waiting to be saved: { id, body }
+  // The player counts (the four Social/Regular quantities) the host typed since the page last read the session. Only these are sent to be saved:
+  // the server counts the others from who has paid, and this page's own copy of them may be out of date. A Reset or a change of "Contain unpaid
+  // players?" asks the server to count them again instead (recountNext).
+  var PLAYER_COUNTS = ['socialFQty', 'socialMQty', 'adhocFQty', 'adhocMQty'];
+  var touchedCounts = {};
+  var recountNext = false;
 
   // What is in a box: whole cents for a price, a whole number for a quantity, null when blank.
   function centsValue(input) { return input.value && input.value !== '.' && input.value !== '####' ? Math.round(parseFloat(input.value) * 100) : null; }
@@ -58,6 +64,7 @@
   // Puts a session's numbers in the calculator (all blank when there is no session).
   function showCalc(s) {
     baseCalc = {};
+    touchedCounts = {};   // the numbers on screen are the session's own again
     PRICE_FIELDS.concat(QTY_FIELDS).forEach(function (f) { baseCalc[f[0]] = s && s[f[0]] !== undefined ? s[f[0]] : null; });
     baseCalc.calcMode = s && s.calcMode ? s.calcMode : null;
     baseCalc.countAll = !!(s && s.countAll);
@@ -159,10 +166,12 @@
     return FeesCore.api('POST', '/session-calc', job.body, job.id, quiet)
       .then(function () {
         setStatus('Saved', false);
+        if (!FA.pending) touchedCounts = {};   // nothing was typed meanwhile: the counts are the server's again
         return true;
       })
       .catch(function () {
         if (!FA.pending) FA.pending = job;
+        else if (job.body.recount && FA.pending.id === job.id) FA.pending.body.recount = true;   // the newer save carries on the recount that failed
         setStatus('Could not save. Check your connection.', true);
         return false;
       });
@@ -183,7 +192,12 @@
     cur.profit = FA.profitOf(cur);
     FA.renderBalance();
     FA.renderHistory();
-    FA.pending = { id: cur.id, body: c };
+    var body = {};
+    Object.keys(c).forEach(function (k) { body[k] = c[k]; });
+    body.touched = Object.keys(touchedCounts);   // which of the four player counts the host typed: the server keeps the others
+    // a recount asked for but not sent yet is not lost when a newer edit of the same session replaces the waiting save
+    if (recountNext || (FA.pending && FA.pending.id === cur.id && FA.pending.body.recount)) { body.recount = true; recountNext = false; }
+    FA.pending = { id: cur.id, body: body };
     if (FA.saveTimer) clearTimeout(FA.saveTimer);
     FA.saveTimer = setTimeout(function () { FA.saveNow(true); }, 600);
   }
@@ -192,6 +206,7 @@
     FeesCore.bindNumberInput(input, function () {
       var f = BOX_FIELD[input.id];
       baseCalc[f[0]] = f[1] === 'price' ? FA.centsValue(input) : FA.qtyValue(input);
+      if (PLAYER_COUNTS.indexOf(f[0]) !== -1) touchedCounts[f[0]] = true;
       onCalcInput();
     }, FA.recalc);
   });
@@ -205,6 +220,7 @@
     if (FeesCore.isReadOnly() || !FA.current()) { FA.recalc(); return; }
     baseCalc.countAll = FA.el('cUnpaid').value === 'all';
     applyCounts();
+    recountNext = true;   // the server counts again from its own list (this page's list may be out of date)
     onCalcInput();
   });
   // Fixed Rate / AA: saved with the session, and carried on to the sessions made after it.
@@ -213,7 +229,7 @@
     if (!b || FeesCore.isReadOnly() || !FA.current()) return;
     var before = allCounted();
     baseCalc.calcMode = b.getAttribute('data-mode');
-    if (before !== allCounted()) applyCounts();
+    if (before !== allCounted()) { applyCounts(); recountNext = true; }   // who is counted changed: the server counts again from its own list
     onCalcInput();
   });
   if (shareBox) {
@@ -257,6 +273,8 @@
 
   // Reset puts back the starting prices, counts the four quantities from who has paid again and empties the rest.
   FA.el('btnCalcReset').addEventListener('click', function () {
+    // Reset replaces every price and quantity typed in this session: ask first.
+    if (!window.confirm('Reset this calculator?\n\nThe prices go back to the starting prices, the player counts are counted again, and anything you typed here is replaced.')) return;
     var d = (FA.SPORTINFO && FA.SPORTINFO.calc) || FA.DEFAULTS[FA.SPORT] || FA.DEFAULTS.pickleball;
     var n = countsFromList(allCounted());
     FA.showCalc({
@@ -264,6 +282,7 @@
       socialFQty: n.socialFQty, socialMQty: n.socialMQty, adhocFQty: n.adhocFQty, adhocMQty: n.adhocMQty,
       courtPrice: d.courtPrice, courtQty: d.courtQty, tubePrice: d.tubePrice, shuttleQty: null, share: 100, calcMode: baseCalc.calcMode, countAll: baseCalc.countAll
     });
+    recountNext = true;   // the server counts the four quantities again (touchedCounts is empty after showCalc)
     onCalcInput();
   });
 })();

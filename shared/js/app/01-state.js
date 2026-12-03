@@ -16,6 +16,32 @@
   FA.iconLine = iconLine;
   FA.placeLine = placeLine;
   FA.todayIso = todayIso;
+  FA.sendKey = sendKey;
+  FA.forgetSendKey = forgetSendKey;
+
+  // ---- A key for one send -----------------------------------------------------------------------------
+  // When a save reaches the server but its answer is lost (a dropped connection, a timeout), the host sees "could not save" and taps Save
+  // again. The same key goes with the second send, so the server knows it is the one it already has (a deposit is not entered twice, typed
+  // guests are not added twice). The key is kept while the same thing is sent (the signature is the same text), a changed form gets a new
+  // key (so it is a new entry), and forgetSendKey() is called once a send went through.
+  var sendKeys = {};
+  var keyCount = 0;
+  function makeKey() {
+    var hex = '';
+    try {
+      var bytes = new Uint8Array(10);
+      (window.crypto || window.msCrypto).getRandomValues(bytes);
+      for (var i = 0; i < bytes.length; i++) hex += ('0' + bytes[i].toString(16)).slice(-2);
+    } catch (e) { hex = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); }
+    keyCount++;
+    return ('k' + Date.now().toString(36) + keyCount.toString(36) + hex).replace(/[^A-Za-z0-9]/g, '').slice(0, 48);
+  }
+  function sendKey(slot, signature) {
+    var kept = sendKeys[slot];
+    if (!kept || kept.sig !== signature) kept = sendKeys[slot] = { sig: signature, key: makeKey() };
+    return kept.key;
+  }
+  function forgetSendKey(slot) { delete sendKeys[slot]; }
 
   FA.SPORT = document.body.getAttribute('data-sport') || '';   // an old copy of a page may still carry it; the shared pages learn it below
   FA.SPORTINFO = null;   // the sport's settings from the database: { sport, name, title, logoAlt, emoji, hasShuttle, calc }
@@ -76,6 +102,17 @@
         var perStep = players * FA.AA_STEP;
         // the smallest number of steps (up, or down when it would make a profit) after which there is no loss
         var raise = Math.max(-100000, Math.min(100000, Math.ceil(deficit / perStep)));
+        // A price never goes below 0. When coming down would push one of them there, that price stops at 0 and earns more than the plain count
+        // says, so the other can come down further: look for the lowest step that still covers the cost (the server does the same).
+        if (raise < 0 && (v.socialFPrice + raise * FA.AA_STEP < 0 || v.socialMPrice + raise * FA.AA_STEP < 0)) {
+          var earnAt = function (r) { return Math.max(0, v.socialFPrice + r * FA.AA_STEP) * female + Math.max(0, v.socialMPrice + r * FA.AA_STEP) * male; };
+          var low = -100000, high = raise;   // (high covers the cost: clamping only earns more)
+          while (low < high) {
+            var middle = Math.floor((low + high) / 2);
+            if (earnAt(middle) >= v.cost) high = middle; else low = middle + 1;
+          }
+          raise = low;
+        }
         v.adjusted = true;
         v.raised = raise;
         v.socialFPrice = Math.max(0, v.socialFPrice + raise * FA.AA_STEP); v.socialMPrice = Math.max(0, v.socialMPrice + raise * FA.AA_STEP);

@@ -1,5 +1,28 @@
 // FeesCore: icons, small helpers and the page's own settings.
 // (Part of FeesCore (the player list, popups and the call to the server shared by every fee page): the files share the namespace window.FeesCoreParts; see fees.html for the order they load in.)
+// The access pass (&t=...) is taken out of the address of every call to the server and sent in the X-Access-Pass header instead: an
+// address is written to server logs, a header is not. (Every script that builds an api address with &t= is covered by this.)
+(function () {
+  if (!window.fetch || window.fetch.passInHeader) return;
+  var plain = window.fetch;
+  var moved = function (input, init) {
+    try {
+      if (typeof input === 'string' && input.indexOf('api/') !== -1) {
+        var pass = null;
+        var url = input.replace(/([?&])t=([^&#]*)(&|(?=#)|$)/, function (all, sep, value, after) { pass = value; return after === '&' ? sep : ''; });
+        if (pass) {
+          var headers = new Headers((init && init.headers) || undefined);
+          headers.set('X-Access-Pass', decodeURIComponent(pass));
+          init = Object.assign({}, init, { headers: headers });
+          input = url;
+        }
+      }
+    } catch (e) { }   // (anything odd: the call goes out as it was, with the pass in the address)
+    return plain.call(window, input, init);
+  };
+  moved.passInHeader = true;
+  window.fetch = moved;
+})();
 (function () {
   var FC = window.FeesCoreParts = window.FeesCoreParts || {};
   // What other files use from this one:
@@ -94,7 +117,15 @@
   FC.msg = document.getElementById('msg');
   FC.pasteBox = document.getElementById('pasteBox') || { open: false };   // (the paste box is gone from the pages; the old code still sets it)
 
-  function showError(text) { FC.msg.textContent = text; FC.msg.style.display = 'block'; }
+  // The message box is at the top of the page: a host scrolled down would not see it, so the failure also comes up as a notice over the page.
+  function showError(text) {
+    FC.msg.textContent = text;
+    FC.msg.style.display = 'block';
+    if (window.AppShell && AppShell.notify) {
+      var cut = String(text).indexOf('. ');
+      AppShell.notify({ kind: 'error', title: cut > 0 ? text.slice(0, cut + 1) : text, sub: cut > 0 ? text.slice(cut + 2) : '', ms: 8000 });
+    }
+  }
   function clearError() { FC.msg.style.display = 'none'; }
 
   var query = new URLSearchParams(location.search);
@@ -178,7 +209,7 @@
     if (Date.now() - lastRenewed > KEEP_MS) {
       lastRenewed = Date.now();
       fetch(FC.ROOT + 'api/' + FC.cfg.sport + '/keepalive?' + FC.authQuery()).then(function (r) {
-        if (r.status === 401) FC.relock(true); else FC.noteResponse(r);
+        if (r.status === 401) FC.reauth(); else FC.noteResponse(r);   // the pass ran out (e.g. the phone was offline): ask for the code over the page, nothing typed is lost
       }, function () { });
     }
   }

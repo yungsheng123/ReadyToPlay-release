@@ -42,7 +42,8 @@ window.AppShell = (function () {
     unpaid: '<path d="M5 8h7a4 4 0 0 1 0 8H8M5 8l3-3M5 8l3 3"/>',
     add: '<circle cx="8" cy="7" r="3"/><path d="M2.5 17c0-3 2.4-5 5.5-5s5.5 2 5.5 5M16 6v6M13 9h6"/>',
     remove: '<circle cx="8" cy="7" r="3"/><path d="M2.5 17c0-3 2.4-5 5.5-5s5.5 2 5.5 5M13 9h6"/>',
-    multi: '<path d="M4 6h12M4 10h12M4 14h8"/>'
+    multi: '<path d="M4 6h12M4 10h12M4 14h8"/>',
+    error: '<circle cx="10" cy="10" r="7"/><path d="M10 6.5v4.5M10 13.6v.01"/>'
   };
   var noticeEl = document.createElement('div');
   noticeEl.id = 'notice';
@@ -60,7 +61,7 @@ window.AppShell = (function () {
     noticeEl.querySelector('.nt > span').textContent = opts.sub || '';
     noticeEl.classList.add('on');
     clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(function () { noticeEl.classList.remove('on'); }, 4000);
+    noticeTimer = setTimeout(function () { noticeEl.classList.remove('on'); }, opts.ms || 4000);   // (a failure stays longer: it must be read)
   }
   noticeEl.addEventListener('click', function () { clearTimeout(noticeTimer); noticeEl.classList.remove('on'); });
 

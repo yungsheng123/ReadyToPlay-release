@@ -381,8 +381,10 @@
         FeesCore.clearError();
         FA.applyAnswer(data);
         window.scrollTo(0, 0);
+        // The calendar is full: the session is made but has no calendar entry, so say so.
+        if (data && data.calendarFull) AppShell.notify({ kind: 'add', title: 'Session created, but not added to your calendar', sub: 'The calendar is full (500 entries). Delete old entries to add more.' });
         // (If the page did not show the new session, say where it is.)
-        if (data && data.session && FA.currentId !== data.session.id) AppShell.notify({ kind: 'add', title: 'Session for ' + FA.prettyDate(data.session.date, true) + ' created', sub: 'Find it under View History, Upcoming' });
+        else if (data && data.session && FA.currentId !== data.session.id) AppShell.notify({ kind: 'add', title: 'Session for ' + FA.prettyDate(data.session.date, true) + ' created', sub: 'Find it under View History, Upcoming' });
       })
       .catch(function (err) {
         if (err.status === 409) { showSessionStep(1); setSessionMessage((err.body && (err.body.message || err.body.Message)) || 'That day already has a session at that time.', true); }
@@ -476,12 +478,7 @@
     var start = FA.el('sessStart').value, end = FA.el('sessEnd').value;
     if (start && end && end <= start) return 'The end time must be after the start time.';
     var today = FA.todayIso();
-    if (picked && picked < today) return 'That date has already passed. Choose today or a later day.';
-    if (picked && picked === today) {
-      var now = FA.nowTimeText();
-      if (start && start < now) return 'The start time has already passed. Choose a time from now on.';
-      if (!start && end && end <= now) return 'The end time has already passed. Choose a later time.';
-    }
+    if (picked && picked < today) return 'That date has already passed. Choose today or a later day.';   // (today itself is fine, also after its start time)
     if (picked && (!sessSport || sessSport === FA.SPORT)) return FA.clashOf(picked, start, end, null) || '';
     return '';
   }

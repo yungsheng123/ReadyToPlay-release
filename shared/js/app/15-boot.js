@@ -103,7 +103,7 @@
   // guest link, or the public page of a sport) belongs to, and get that sport's settings with the answer.
   function resolveSport(go) {
     if (FA.SPORT) {
-      fetch((window.APP_ROOT != null ? window.APP_ROOT : '../') + 'api/auth/host-sport?sport=' + encodeURIComponent(FA.SPORT))
+      FeesCore.fetchTimed((window.APP_ROOT != null ? window.APP_ROOT : '../') + 'api/auth/host-sport?sport=' + encodeURIComponent(FA.SPORT), {}, 15000)   // (gives up: the page must not stay on its skeleton for ever)
         .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
         .then(function (info) { if (info) { FA.SPORTINFO = info; applySportToPage(); } go(); });
       return;
@@ -114,9 +114,9 @@
     else if (q.get('u')) url += 'u=' + encodeURIComponent(q.get('u'));
     else if (document.body.hasAttribute('data-guest') && q.get('sport')) url += 'v=public&sport=' + encodeURIComponent(q.get('sport'));
     else { go(); return; }   // no code at all: the page says so
-    fetch(url)
+    FeesCore.fetchTimed(url, {}, 15000)   // (gives up: the page must not stay on its skeleton for ever)
       .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { FeesCore.showError('Could not reach the server.'); return null; })
+      .catch(function () { FeesCore.showError('Could not reach the server. Check your connection and reload the page.'); return null; })
       .then(function (info) {
         if (info) { FA.SPORTINFO = info; FA.SPORT = info.sport; applySportToPage(); }
         go();
