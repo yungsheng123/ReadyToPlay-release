@@ -33,6 +33,12 @@
 .hist .pr.pos { color: var(--green-text); }
 .hist .pr.neg { color: var(--unpaid-chip-text); }
 .hist .older { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
+/* "Load older sessions" under the Past list (a small text button, like "Show more"), and the muted "Archived" pill on an older session's row */
+.hist .olderload { margin: 10px 2px 0; text-align: center; }
+.hist .olderload p { margin: 0; font-size: 12px; color: var(--muted); }
+.hist .olderload button { padding: 8px 14px; min-height: 36px; border: 0; background: none; color: var(--green-text); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.hist .olderload button:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.hist i.atag { font-style: normal; font-size: 11px; margin-left: 6px; padding: 2px 8px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
 
 /* New session popup (same look as the other popups) */
 #sessionOverlay, #editOverlay, #bringOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); align-items: center;

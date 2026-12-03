@@ -79,6 +79,7 @@
       // Sessions dropped from the history: their profit moves into the older-sessions figure, their games into the players' past games.
       FA.sessions.forEach(function (x) { if (p.prunedIds.indexOf(x.id) !== -1) FA.carried += x.profit; });
       FA.sessions = FA.sessions.filter(function (x) { return p.prunedIds.indexOf(x.id) === -1; });
+      FA.resetArchive(true);   // they are in the archive now: "Load older sessions" reads them (and anything read before is out of date)
       FA.directoryStale = true;
     }
     if (p.currentId !== undefined) { FA.currentId = p.currentId; FeesCore.setScope(FA.currentId); sessionChanged = true; }

@@ -289,8 +289,7 @@
   });
 
   function openViewDialog(id, other) {
-    var s = other || null;
-    if (!other) FA.sessions.forEach(function (x) { if (x.id === id) s = x; });
+    var s = other || FA.sessionById(id);
     if (!s) return;
     var token = ++viewToken;
     var sub = FA.el('viewSub');

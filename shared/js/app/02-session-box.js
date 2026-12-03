@@ -163,10 +163,9 @@
   }
 
   function openSummary(id, other) {
-    var s = other || null;
-    if (!other) FA.sessions.forEach(function (x) { if (x.id === id) s = x; });
+    var s = other || FA.sessionById(id);
     if (!s) return;
-    var f = summaryOf(s, !other);
+    var f = summaryOf(s, !other);   // an older session carries its calculator like a live one, so its figures are the calculator's too
     FA.el('sumTitle').textContent = FA.dayText(s.date, false);
     FA.el('sumSub').textContent = [s.title, FA.placeLine(s)].filter(Boolean).join(' \u00b7 ');
     var rows = FA.el('sumRows');
@@ -206,11 +205,12 @@
     var isOver = function (row) { return FA.sessionState(row.s) !== ''; };
     var pastRows = rows.filter(isOver);
     var upRows = rows.filter(function (row) { return !isOver(row); });
-    pastRows.sort(function (a, b) {
+    var pastOrder = function (a, b) {
       if (a.s.date !== b.s.date) return a.s.date < b.s.date ? 1 : -1;
       if (startOf(a) !== startOf(b)) return startOf(a) < startOf(b) ? 1 : -1;
       return a.here === b.here ? 0 : a.here ? -1 : 1;
-    });
+    };
+    pastRows.sort(pastOrder);
     upRows.sort(function (a, b) {
       if (a.s.date !== b.s.date) return a.s.date < b.s.date ? -1 : 1;
       if (startOf(a) !== startOf(b)) return startOf(a) < startOf(b) ? -1 : 1;
@@ -222,7 +222,10 @@
     FA.el('histTabPast').textContent = 'Past ' + pastRows.length;
     FA.el('histTabUp').classList.toggle('on', tab === 'upcoming');
     FA.el('histTabPast').classList.toggle('on', tab === 'past');
-    (tab === 'upcoming' ? upRows : pastRows).forEach(function (row) {
+    // Past ends with the older sessions read so far (View History > Load older sessions): shown like the others but only to look at, and
+    // never counted in the Past number or in a balance (their profit is already in "Older sessions").
+    var archivedRows = FA.archived.map(function (s) { return { s: s, sport: FA.SPORT, here: true, archived: true }; });
+    (tab === 'upcoming' ? upRows : FA.multiSport() ? pastRows.concat(archivedRows).sort(pastOrder) : pastRows.concat(archivedRows)).forEach(function (row) {
       var s = row.s, here = row.here;
       var li = document.createElement('li');
       if (!here) li.className = 'other';
@@ -244,8 +247,14 @@
         tag.textContent = 'Current';
         line.appendChild(tag);
       }
+      if (row.archived) {
+        var arch = document.createElement('i');
+        arch.className = 'atag';
+        arch.textContent = 'Archived';
+        line.appendChild(arch);
+      }
       // Who still owes (the host's pages): the current session counts from its live list, the others from what the server counted.
-      if (here && !FA.guest() && s.date <= today) {
+      if (here && !row.archived && !FA.guest() && s.date <= today) {
         if (isCurrent) { var live = FeesCore.getPeople(); s.players = live.length; s.unpaid = live.filter(function (x) { return !x.paid; }).length; }
         if (s.players > 0) {
           var owe = document.createElement('i');
@@ -264,7 +273,7 @@
       if (FA.whenOf(s)) left.appendChild(FA.iconLine('hl', FA.ICON_CLOCK, FA.whenOf(s)));
       if (s.location) left.appendChild(FA.iconLine('hl', FA.ICON_PIN, s.location));
       // Any session can be put on the page (a host or Sub Admin; one of another sport opens that sport's page): a past one too, to settle who has paid.
-      if (!isCurrent && !FA.guest()) {
+      if (!isCurrent && !FA.guest() && !row.archived) {   // (an older session is only looked at: it cannot be put on the page)
         var showBtn = rowButton('showbtn', here ? 'make' : 'open', s.id, 'Show on page');
         if (!here) showBtn.setAttribute('data-code', row.code);
         left.appendChild(showBtn);
@@ -275,7 +284,7 @@
       var profit = document.createElement('span');
       profit.className = 'pr ' + (FA.guest() || balanceHidden ? 'hash' : s.profit < 0 ? 'neg' : 'pos');
       profit.textContent = FA.guest() ? FA.HASH : FA.amountText(FA.rm(s.profit));
-      if (!FA.guest() && isOver(row)) right.appendChild(profit);   // a guest sees no profit, not even as hashes; a coming session has none to show yet
+      if (!FA.guest() && (row.archived || isOver(row))) right.appendChild(profit);   // a guest sees no profit, not even as hashes; a coming session has none to show yet
       // See who came and delete: on every session of the account, whichever sport it belongs to (a session of another sport is reached
       // through that sport's page; its buttons carry the page's code).
       var infoBtn = FA.guest() ? null : rowButton('info', 'info', s.id, 'Summary of ' + FA.prettyDate(s.date, false), INFO);
@@ -293,7 +302,18 @@
       none.textContent = tab === 'upcoming' ? 'No upcoming sessions. Create one with the + button.' : 'Finished sessions show up here, with who still owes.';
       list.appendChild(none);
     }
-    FA.el('btnHistory').hidden = !(pastRows.length || coming.length);   // "View History" is there while there is something to look at
+    FA.el('histNote').hidden = FA.archived.length > 0;   // "last 30 sessions" is no longer true once older ones are showing
+    // Below the Past list: the button that reads the next page of older sessions, or a line saying there are none.
+    var olderLoad = FA.el('olderLoad');
+    if (olderLoad) {
+      var canLoad = tab === 'past' && FA.hasArchive && !FA.archiveDone;
+      olderLoad.hidden = !(canLoad || (tab === 'past' && FA.hasArchive && FA.archiveDone && !FA.archived.length));
+      FA.el('btnOlder').hidden = !canLoad;
+      FA.el('btnOlder').disabled = FA.archiveBusy;
+      FA.el('btnOlder').textContent = FA.archiveBusy ? 'Loading...' : 'Load older sessions';
+      FA.el('olderNone').hidden = canLoad;
+    }
+    FA.el('btnHistory').hidden = !(pastRows.length || coming.length || FA.hasArchive);   // "View History" is there while there is something to look at
     // The line in the session box: how many are still to come after the one on the page, and when the next is.
     var up = FA.el('sessUpcoming');
     if (up) {
@@ -317,6 +337,27 @@
     older.hidden = FA.carried === 0 || FA.guest();
     older.textContent = 'Older sessions: ' + FA.amountText(FA.rm(FA.carried)) + ' (already counted in the total balance)';
   }
+
+  // Reads the next page of older sessions (30 at a time) and adds it under the Past list. A failed read keeps the button, to try again.
+  function loadOlder() {
+    if (FA.archiveBusy || FA.archiveDone || !FA.hasArchive) return;
+    FA.archiveBusy = true;
+    var generation = FA.archiveGen = (FA.archiveGen || 0) + 1;
+    FA.renderHistory();
+    FeesCore.api('GET', '/sessions/archive?limit=30' + (FA.archiveNext ? '&before=' + encodeURIComponent(FA.archiveNext) : ''), undefined, null)
+      .then(function (data) {
+        if (generation !== FA.archiveGen) return;   // the archive changed meanwhile (the page was read again): this answer is out of date
+        FA.archived = FA.archived.concat(data.sessions || []);
+        FA.archiveNext = data.next || null;
+        FA.archiveDone = !data.next;
+      })
+      .catch(function (err) {
+        if (generation === FA.archiveGen) FeesCore.showError('Could not load older sessions. ' + err.message);
+      })
+      .then(function () { FA.archiveBusy = false; FA.renderHistory(); });
+  }
+  FA.loadOlder = loadOlder;
+  if (FA.el('btnOlder')) FA.el('btnOlder').addEventListener('click', loadOlder);
 
   function renderLedger() {
     var list = FA.el('ledgerList');

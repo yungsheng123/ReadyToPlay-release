@@ -153,6 +153,7 @@
   function applyState(data) {
     FA.sessions = data.sessions || [];
     FA.carried = data.carried || 0;
+    FA.resetArchive(!!data.hasArchive);
     FA.directory = data.directory || [];
     FA.ranking = data.ranking || [];
     FA.ledger = data.ledger || [];

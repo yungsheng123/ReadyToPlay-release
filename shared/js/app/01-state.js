@@ -64,6 +64,14 @@
   // newest date first: { id, date: 'yyyy-MM-dd', the calculator (socialFPrice, socialFQty, ... courtPrice, courtQty, tubePrice, shuttleQty, share), profit }, prices in cents
   FA.sessions = [];
   FA.carried = 0;        // profit (cents) of sessions already dropped from the history
+  // The sessions older than the history keeps, read on demand (View History > Past > "Load older sessions"). They are only shown and looked
+  // at: never in FA.sessions, and never part of a balance (their profit is already in FA.carried).
+  FA.hasArchive = false; // the host has sessions in the archive (the server says so)
+  FA.archived = [];      // the older sessions read so far, newest first (the same fields as FA.sessions; a guest gets no profit)
+  FA.archiveNext = null; // where the next page starts (the server's cursor), null before the first read and at the end
+  FA.archiveDone = false;// the last page has been read
+  FA.archiveBusy = false;
+  FA.sessionById = sessionById;
   FA.ledger = [];        // latest deposits and withdrawals, newest first: { id, type, amount (cents), remark, at }
   FA.ledgerTotal = 0;    // deposits minus withdrawals over ALL entries, in cents
   FA.ledgerCount = 0;
@@ -75,6 +83,15 @@
   FA.TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 4.5h10.4M6.2 4.5V3h3.6v1.5M4.2 4.5l.6 8.3h6.4l.6-8.3M6.8 7v3.8M9.2 7v3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   function el(id) { return document.getElementById(id); }
+  // A session of this page by its id: one of the history, else one of the older sessions read so far (or null).
+  function sessionById(id) {
+    var found = null;
+    FA.sessions.forEach(function (x) { if (x.id === id) found = x; });
+    if (!found) FA.archived.forEach(function (x) { if (x.id === id) found = x; });
+    return found;
+  }
+  // The server dropped sessions into the archive: what was read of it is out of date, and there is an archive now.
+  FA.resetArchive = function (has) { FA.archiveGen = (FA.archiveGen || 0) + 1; FA.hasArchive = has; FA.archived = []; FA.archiveNext = null; FA.archiveDone = false; };
   // The cost of one shuttlecock: a tube (12) divided by 12, rounded up to the cent (the server does the same).
   function shuttleUnit(tubeCents) { return tubeCents > 0 ? Math.ceil(tubeCents / 12) : 0; }
   function earningOf(s) {

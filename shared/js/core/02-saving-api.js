@@ -100,7 +100,7 @@
     hold();
 
     function send(afterNewCode) {
-      var url = FC.ROOT + 'api/' + FC.cfg.sport + path + '?' + FC.authQuery() + (s ? '&s=' + encodeURIComponent(s) : '');   // (read again: a new code gives a new pass)
+      var url = FC.ROOT + 'api/' + FC.cfg.sport + path + (path.indexOf('?') === -1 ? '?' : '&') + FC.authQuery() + (s ? '&s=' + encodeURIComponent(s) : '');   // (read again: a new code gives a new pass)
       return fetchTimed(url, {
         method: method,
         // X-Lean: this page can use the "only what changed" answers (a server that does not know it sends the whole page's data).
