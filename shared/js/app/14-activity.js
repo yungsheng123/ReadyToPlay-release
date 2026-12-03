@@ -12,13 +12,15 @@
   var filter = 'all';
   var token = 0;
 
-  function dayName(d) {
-    var today = new Date();
-    var same = function (a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
-    if (same(d, today)) return 'Today';
-    var yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-    if (same(d, yesterday)) return 'Yesterday';
-    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  // One formatter of each kind, made once: building an Intl formatter per row (toLocaleTimeString / toLocaleDateString) was most of the drawing time.
+  var timeFmt = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+  var dateFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+  function dayName(d, todayKey, yesterdayKey) {
+    var key = d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+    if (key === todayKey) return 'Today';
+    if (key === yesterdayKey) return 'Yesterday';
+    return dateFmt.format(d);
   }
 
   function render() {
@@ -32,21 +34,26 @@
       list.appendChild(none);
       return;
     }
+    var now = new Date();
+    var todayKey = now.getFullYear() * 10000 + now.getMonth() * 100 + now.getDate();
+    var y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    var yesterdayKey = y.getFullYear() * 10000 + y.getMonth() * 100 + y.getDate();
+    var frag = document.createDocumentFragment();   // (the rows go in with one append, so the page lays out once)
     var last = '';
     shown.forEach(function (e) {
       var d = new Date(e.at);
-      var day = dayName(d);
+      var day = dayName(d, todayKey, yesterdayKey);
       if (day !== last) {
         var h = document.createElement('h4');
         h.textContent = day;
-        list.appendChild(h);
+        frag.appendChild(h);
         last = day;
       }
       var row = document.createElement('div');
       row.className = 'actrow' + (GROUPS[e.kind] ? ' k-' + GROUPS[e.kind] : '');   // (a plain 'session' class would pick up the home page's session box style)
       var time = document.createElement('span');
       time.className = 'actt';
-      time.textContent = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+      time.textContent = timeFmt.format(d);
       var body = document.createElement('div');
       body.className = 'actb';
       var text = document.createElement('span');
@@ -59,8 +66,9 @@
       }
       row.appendChild(time);
       row.appendChild(body);
-      list.appendChild(row);
+      frag.appendChild(row);
     });
+    list.appendChild(frag);
   }
 
   function paintChips() {
