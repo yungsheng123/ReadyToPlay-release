@@ -10,12 +10,15 @@
          opens fees.html?u=CODE (one page for every sport; the sport comes from the database) with that user's own code, like a personal
          link. "Remember me" keeps the sign-in in this browser (localStorage) so the next visit goes straight to the
          page; without it the sign-in only lasts while this tab is open. "Log out" in a page's menu clears it.
-         The look is in shared/css/login.css and the behaviour in shared/js/login.js; after changing either, bump its ?v= number below. -->
+         The card and fields look is in shared/css/auth-form.css (shared with the home page, index.html), the rest in shared/css/login.css; the behaviour is
+         in shared/js/login.js on top of shared/js/auth-common.js. (Versions come from the server, see StampedHtmlHandler: nothing to bump by hand.) -->
     <link rel="stylesheet" href="shared/css/fees.css">
+    <link rel="stylesheet" href="shared/css/auth-form.css">
     <link rel="stylesheet" href="shared/css/login.css">
 </head>
 <body>
     <div class="lg-wrap">
+        <a class="lg-back" href="./">&larr; Back to home</a>
         <div class="lg-strip" id="logoStrip" hidden aria-hidden="true"><div class="lg-track" id="logoTrack"></div></div>
 
         <div class="lg-card">
@@ -86,6 +89,7 @@
         </div>
     </div>
 
+    <script src="shared/js/auth-common.js"></script>
     <script src="shared/js/login.js"></script>
 </body>
 </html>

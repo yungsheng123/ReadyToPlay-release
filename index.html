@@ -3,12 +3,223 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in</title>
-    <!-- The site's front door (when the address has no page name): on to the login page (shared/js/front-door.js). -->
-    <script src="shared/js/front-door.js"></script>
-    <noscript><meta http-equiv="refresh" content="0; url=login.html"></noscript>
+    <title>ReadyToPlay: run your sessions, collect fees fast</title>
+    <meta name="description" content="Players, payments and sessions for badminton and pickleball hosts: see who has paid, work out the fee, plan the calendar and share a look-only page with your players.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='11' fill='%23166534'/%3E%3Crect x='7' y='8' width='30' height='28' rx='2' fill='none' stroke='%23fff' stroke-width='1.6' opacity='.45'/%3E%3Cline x1='7' y1='22' x2='37' y2='22' stroke='%23fff' stroke-width='1.6' opacity='.45'/%3E%3Ctext x='22' y='30.5' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='25' fill='%23fff'%3ER%3C/text%3E%3C/svg%3E">
+    <!-- The home page (the address with no page name): what the site does, the sign-up card, the features with screenshots, a short FAQ.
+         A host who ticked "Remember me" goes straight to their page (shared/js/home-redirect.js, before anything is drawn).
+         The sign-in card's fields are styled by shared/css/auth-form.css (shared with login.html), the rest by shared/css/home.css; the behaviour
+         is shared/js/home.js on top of shared/js/auth-common.js. No inline script (see the Content-Security-Policy in StampedHtmlHandler).
+         The screenshots in shared/img/landing are made by tests/scripts/make-landing-shots.ps1 from the test site, with made-up data. -->
+    <link rel="stylesheet" href="shared/css/fees.css">
+    <link rel="stylesheet" href="shared/css/auth-form.css">
+    <link rel="stylesheet" href="shared/css/home.css">
+    <script src="shared/js/auth-common.js"></script>
+    <script src="shared/js/home-redirect.js"></script>
+    <script src="shared/js/home.js" defer></script>
 </head>
-<body>
-    <p><a href="login.html">Continue to sign in</a></p>
+<body class="hm">
+    <a class="hm-skip" href="#signup">Skip to sign-up</a>
+
+    <header class="hm-hero">
+        <svg class="hm-court" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g fill="none" stroke="#fff" stroke-width="2"><rect x="20" y="20" width="360" height="200" rx="3"/><line x1="200" y1="20" x2="200" y2="220"/><line x1="20" y1="120" x2="380" y2="120"/><rect x="20" y="70" width="360" height="100"/><line x1="110" y1="20" x2="110" y2="220"/><line x1="290" y1="20" x2="290" y2="220"/></g></svg>
+        <div class="hm-bar">
+            <a class="hm-brand" href="./" aria-label="ReadyToPlay home">
+                <svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true"><rect width="44" height="44" rx="11" fill="#fff"/><rect x="7" y="8" width="30" height="28" rx="2" fill="none" stroke="#166534" stroke-width="1.6" opacity=".4"/><line x1="7" y1="22" x2="37" y2="22" stroke="#166534" stroke-width="1.6" opacity=".4"/><text x="22" y="30.5" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="25" fill="#166534">R</text></svg>
+                <span class="hm-word"><b>Ready</b>ToPlay</span>
+            </a>
+        </div>
+        <div class="hm-heroin">
+            <div class="hm-pitch">
+                <h1>Run your sessions. Collect fees fast.</h1>
+                <p class="hm-sub">Players, payments and sessions for badminton and pickleball hosts.</p>
+                <ul class="hm-ticks">
+                    <li>Works on your phone</li>
+                    <li>Nothing to install</li>
+                </ul>
+            </div>
+
+            <section id="signup" class="lg-card hm-card" aria-label="Create an account or sign in">
+                <div class="lg-tabs" role="tablist">
+                    <button type="button" id="tabSignUp" class="on" role="tab" aria-selected="true" aria-controls="formStep1 formStep2">Create account</button>
+                    <button type="button" id="tabSignIn" role="tab" aria-selected="false" aria-controls="formSignIn" tabindex="-1">Sign in</button>
+                </div>
+                <div class="lg-err" id="err" role="alert"></div>
+
+                <div class="hm-pair on" id="formPair">
+                <form class="lg-form" id="formStep1" autocomplete="on" novalidate>
+                    <label for="suUser">Username</label>
+                    <input id="suUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" placeholder="3 to 30 letters, digits . _ -">
+                    <label for="suPass">Password</label>
+                    <input id="suPass" type="password" autocomplete="new-password" maxlength="100" placeholder="At least 8 characters">
+                    <button type="submit" class="primary" id="btnNext">Continue</button>
+                    <div class="lg-links">Already have a page? <a href="login.html" id="goSignIn">Sign in</a></div>
+                </form>
+
+                <form class="lg-form hm-off" id="formSignIn" autocomplete="on" novalidate>
+                    <label for="siUser">Username</label>
+                    <input id="siUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30">
+                    <label for="siPass">Password</label>
+                    <input id="siPass" type="password" autocomplete="current-password" maxlength="100">
+                    <div class="lg-remember"><input id="siRemember" type="checkbox"><label for="siRemember" style="margin:0;font-size:14px;color:inherit">Remember me on this device</label></div>
+                    <button type="submit" class="primary" id="btnSignIn">Sign in</button>
+                    <div class="lg-links"><a href="login.html#change">Change password</a></div>
+                </form>
+                </div>
+
+                <form class="lg-form" id="formStep2" autocomplete="off" novalidate hidden>
+                    <h2 class="hm-step">Set up your page</h2>
+                    <label for="suName">Your name</label>
+                    <input id="suName" type="text" autocomplete="name" maxlength="40" placeholder="Shown on your page">
+                    <label id="suSportsLabel">Sports <span class="hm-opt">(choose one or more)</span></label>
+                    <div class="lg-sport" role="group" aria-labelledby="suSportsLabel">
+                        <input type="checkbox" name="sport" id="spBad" value="badminton"><label for="spBad">Badminton</label>
+                        <input type="checkbox" name="sport" id="spPick" value="pickleball"><label for="spPick">Pickleball</label>
+                    </div>
+                    <p class="lg-note">Your page opens with a 6-digit code that only you choose. You type it every time you open the page, and you can change it later in the page's Profile.</p>
+                    <label for="suPin">Access code (6 digits)</label>
+                    <input id="suPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="You type it to open your page">
+                    <label for="suPin2">Repeat access code</label>
+                    <input id="suPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+                    <div class="lg-remember"><input id="suRemember" type="checkbox"><label for="suRemember" style="margin:0;font-size:14px;color:inherit">Remember me on this device</label></div>
+                    <button type="submit" class="primary" id="btnSignUp">Create account</button>
+                    <div class="lg-links"><button type="button" id="btnBack">Back</button></div>
+                </form>
+
+                <form class="lg-form" id="formPin" autocomplete="off" novalidate hidden>
+                    <h2 class="hm-step">Create your access code</h2>
+                    <p class="lg-note">Your page opens with a 6-digit code that only you choose. You will type it every time you open the page, and you can change it later in the page's Profile.</p>
+                    <label for="pcPin">Access code (6 digits)</label>
+                    <input id="pcPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+                    <label for="pcPin2">Repeat access code</label>
+                    <input id="pcPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+                    <button type="submit" class="primary" id="btnPin">Save code and continue</button>
+                </form>
+
+                <noscript><p class="lg-note">Creating a page needs JavaScript. <a href="login.html">Sign in or create an account here</a>.</p></noscript>
+            </section>
+        </div>
+    </header>
+
+    <main>
+        <section class="hm-how" aria-labelledby="howTitle">
+            <h2 id="howTitle">How it works</h2>
+            <ol class="hm-steps">
+                <li><b>1</b><span>Create your page</span></li>
+                <li><b>2</b><span>Add your players</span></li>
+                <li><b>3</b><span>Share the link and mark who has paid</span></li>
+            </ol>
+        </section>
+
+        <section class="hm-features" id="features" aria-labelledby="featTitle">
+            <h2 id="featTitle">Everything a host needs</h2>
+
+            <article class="hm-row" data-feature="1">
+                <div class="hm-text">
+                    <h3>Paid or not, at a glance</h3>
+                    <p>A ring shows how many players have paid. Tap a player to mark them paid or unpaid.</p>
+                    <p>Filter by unpaid, paid or gender, or tick several players and mark them all in one go.</p>
+                    <p class="hm-eg">e.g. 9 of 12 paid, so you know exactly who to chase.</p>
+                </div>
+                <div class="hm-shotwrap"><img class="hm-shot" src="shared/img/landing/row1-paid.png" alt="The fees page on a phone: a ring reading 9 of 12 paid, the session's profit and a grid of player pictures with a tick on those who have paid." width="390" height="760" loading="lazy"></div>
+            </article>
+
+            <article class="hm-row" data-feature="2">
+                <div class="hm-text">
+                    <h3>Players made easy</h3>
+                    <p>Search the players you already know, or add a new one in a few taps.</p>
+                    <p>Bring back everyone who plays again, hold a name to drag it into place, and tag your regulars.</p>
+                    <p class="hm-eg">e.g. players tagged Regular are charged the Regular price.</p>
+                </div>
+                <div class="hm-shotwrap"><img class="hm-shot" src="shared/img/landing/row2-players.png" alt="A phone showing a search box to find or add a player, filter buttons for unpaid, paid, women and men, and twelve player pictures in rows of four." width="390" height="760" loading="lazy"></div>
+            </article>
+
+            <article class="hm-row" data-feature="3">
+                <div class="hm-text">
+                    <h3>Fee calculator</h3>
+                    <p>Set a price for each kind of player and enter your costs: the court and the shuttlecocks.</p>
+                    <p>It adds up what you earn and what you spend, and shows your profit, from the players who have paid.</p>
+                    <p class="hm-eg">e.g. 9 paid at RM 12, costs of RM 68: a profit of RM 40.</p>
+                </div>
+                <div class="hm-shotwrap"><img class="hm-shot" src="shared/img/landing/row3-calculator.png" alt="The cost and earning sheet: four player prices of RM 12, a court cost of RM 50, shuttlecocks of RM 18 and a profit of RM 40." width="390" height="760" loading="lazy"></div>
+            </article>
+
+            <article class="hm-row" data-feature="4">
+                <div class="hm-text">
+                    <h3>Balance, deposits and withdrawals</h3>
+                    <p>Each session's profit adds to your balance. Record the money you put in or take out, with a note.</p>
+                    <p>Hide the amount with one tap when other people can see your screen.</p>
+                    <p class="hm-eg">e.g. Deposit RM 30: cash from last week.</p>
+                </div>
+                <div class="hm-shotwrap"><img class="hm-shot" src="shared/img/landing/row4-balance.png" alt="A deposit sheet over the fees page with the amount 30.00 and the remark Cash from last week; the total balance of RM 90.00 shows behind it." width="390" height="760" loading="lazy"></div>
+            </article>
+
+            <article class="hm-row" data-feature="5">
+                <div class="hm-text">
+                    <h3>Calendar and sessions</h3>
+                    <p>Plan ahead on a calendar that marks the public holidays.</p>
+                    <p>Start a new session from scratch, or copy one you ran before.</p>
+                    <p class="hm-eg">e.g. holidays show in red, so you can plan around them.</p>
+                </div>
+                <div class="hm-shotwrap"><img class="hm-shot" src="shared/img/landing/row5-calendar.png" alt="The session calendar for December with a badminton session on the 23rd and Christmas Day marked in red on the 25th." width="390" height="760" loading="lazy"></div>
+            </article>
+
+            <article class="hm-row" data-feature="6">
+                <div class="hm-text">
+                    <h3>Guest link and QR</h3>
+                    <p>Share a look-only page with a link or a QR code. Players see the session and who is playing.</p>
+                    <p>No sign-in, no amounts and no paid marks: guests can look, but they can't change anything.</p>
+                    <p class="hm-eg">e.g. 12 players on the list, and no money shown.</p>
+                </div>
+                <div class="hm-shotwrap"><img class="hm-shot" src="shared/img/landing/row6-guest.png" alt="The guest page in purple: twelve players, the session's date, time and place, and the player list, with no amounts anywhere." width="390" height="760" loading="lazy"></div>
+            </article>
+
+            <article class="hm-row" data-feature="7">
+                <div class="hm-text">
+                    <h3>Ranking, history and activity log</h3>
+                    <p>A leaderboard of your most regular players, with a podium for the top three.</p>
+                    <p>Look back through past sessions. The Master Admin can also see who changed what, for the last 90 days.</p>
+                    <p class="hm-eg">e.g. Aiman leads with 5 games.</p>
+                </div>
+                <div class="hm-shotwrap"><img class="hm-shot" src="shared/img/landing/row7-ranking.png" alt="The leaderboard: a podium with Aiman first on 5 games, Mei Ling second on 4 and Priya third on 3, and a list from fourth place down." width="390" height="760" loading="lazy"></div>
+            </article>
+        </section>
+
+        <section class="hm-faq" aria-labelledby="faqTitle">
+            <h2 id="faqTitle">Questions</h2>
+            <details>
+                <summary>Do players need an account?</summary>
+                <p>No. Players are names on your list; they never sign up. You can share a look-only guest link so they can see the list.</p>
+            </details>
+            <details>
+                <summary>What are the Master and Sub Admin codes?</summary>
+                <p>The Master Admin code opens everything on your page. A Sub Admin code lets a helper mark players paid and pick a session, and nothing else.</p>
+            </details>
+            <details>
+                <summary>Can I run badminton and pickleball together?</summary>
+                <p>Yes. Choose one or both when you set up your page. You have one account, one balance and one access code for all your pages.</p>
+            </details>
+            <details>
+                <summary>Is my data private?</summary>
+                <p>Your page opens only with your access code. Guests see a look-only page, with no amounts.</p>
+            </details>
+        </section>
+
+        <section class="hm-cta" aria-labelledby="ctaTitle">
+            <h2 id="ctaTitle">Ready to play?</h2>
+            <p>Create your page in a minute and add your players.</p>
+            <button type="button" class="primary hm-btn" id="ctaBottom">Create your page</button>
+        </section>
+    </main>
+
+    <footer class="hm-foot">
+        <span class="hm-brand">
+            <svg viewBox="0 0 44 44" width="32" height="32" aria-hidden="true"><rect width="44" height="44" rx="11" fill="#166534"/><rect x="7" y="8" width="30" height="28" rx="2" fill="none" stroke="#fff" stroke-width="1.6" opacity=".45"/><line x1="7" y1="22" x2="37" y2="22" stroke="#fff" stroke-width="1.6" opacity=".45"/><text x="22" y="30.5" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="25" fill="#fff">R</text></svg>
+            <span class="hm-word"><b>Ready</b>ToPlay</span>
+        </span>
+        <a href="login.html" id="footSignIn">Sign in</a>
+    </footer>
+
+    <a id="getStarted" class="hm-sticky" href="#signup">Get started</a>
 </body>
 </html>
