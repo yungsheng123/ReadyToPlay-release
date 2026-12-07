@@ -18,12 +18,12 @@ body.hm { padding: 0; }
 .hm-brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
 .hm-word { font-size: 21px; font-weight: 500; letter-spacing: -.3px; }
 .hm-word b { font-weight: 800; }
-.hm-heroin { display: grid; gap: 22px; }
+.hm-heroin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }   /* minmax(0, ...): the wide row of sliding logos must not stretch the column past the screen */
 .hm-pitch h1 { margin: 0 0 12px; font-size: clamp(30px, 8vw, 46px); line-height: 1.1; font-weight: 800; letter-spacing: -.5px; }
 .hm-sub { margin: 0 0 14px; font-size: 18px; line-height: 1.45; }
 .hm-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
 .hm-ticks li::before { content: '\2713\00a0'; font-weight: 700; }
-.hm-side { width: 100%; max-width: 420px; justify-self: center; }
+.hm-side { width: 100%; min-width: 0; max-width: 420px; justify-self: center; }
 /* The strip of host logos above the card: its room is kept (invisible) until the logos arrive, so the card does not jump; with no logos it collapses */
 .hm-strip { margin: 0 0 14px; visibility: hidden; }
 .hm-strip.has-logos { visibility: visible; }
@@ -43,7 +43,7 @@ body.hm { padding: 0; }
 .hm-card .lg-note a { color: var(--green-text); }
 @media (min-width: 860px) {
   .hm-hero { padding: 18px 24px 44px; }
-  .hm-heroin { grid-template-columns: 1.15fr 1fr; align-items: start; gap: 48px; padding-top: 28px; }
+  .hm-heroin { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 48px; padding-top: 28px; }
   .hm-side { justify-self: end; }
 }
 
