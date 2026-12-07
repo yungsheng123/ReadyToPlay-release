@@ -7,34 +7,8 @@
   // Coming back with "Remember me" goes straight to the page; ?out=1 (from Log out) shows the form instead.
   if (A.goIfRemembered(location.search)) return;
 
-  // The strip of logos: up to 5 picked at random by the server. It is repeated enough times to fill the width and slid by
-  // exactly one run, so the loop is seamless. Nothing is shown if there are none (or the server can't be reached).
-  function loadLogos() {
-    fetch('api/auth/logos')
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        var ids = (data && data.logos) || [];
-        if (!ids.length) return;
-        var strip = el('logoStrip'), track = el('logoTrack');
-        strip.hidden = false;
-        var step = 48 + 14;
-        var copies = Math.max(2, Math.ceil(Math.max(strip.clientWidth, 320) / (step * ids.length)) + 1);
-        for (var c = 0; c < copies; c++) {
-          ids.forEach(function (id) {
-            var img = new Image();
-            img.alt = '';
-            img.width = 48;
-            img.height = 48;
-            img.src = 'api/auth/logo-image?id=' + encodeURIComponent(id);
-            track.appendChild(img);
-          });
-        }
-        track.style.setProperty('--shift', '-' + (step * ids.length) + 'px');
-        track.style.setProperty('--dur', Math.round(step * ids.length / 28) + 's');   // about 28 pixels a second
-      })
-      .catch(function () { });
-  }
-  loadLogos();
+  // The strip of logos of registered hosts (shared with the home page: loadLogos is in auth-common.js).
+  A.loadLogos(el('logoStrip'), el('logoTrack'));
 
   A.addEyes(document);
 

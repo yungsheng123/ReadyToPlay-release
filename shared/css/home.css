@@ -23,7 +23,11 @@ body.hm { padding: 0; }
 .hm-sub { margin: 0 0 14px; font-size: 18px; line-height: 1.45; }
 .hm-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
 .hm-ticks li::before { content: '\2713\00a0'; font-weight: 700; }
-.hm-card { width: 100%; max-width: 420px; justify-self: center; color: var(--text); }
+.hm-side { width: 100%; max-width: 420px; justify-self: center; }
+/* The strip of host logos above the card: its room is kept (invisible) until the logos arrive, so the card does not jump; with no logos it collapses */
+.hm-strip { margin: 0 0 14px; visibility: hidden; }
+.hm-strip.has-logos { visibility: visible; }
+.hm-card { width: 100%; color: var(--text); }
 .hm-card h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
 .hm-card .lg-form[hidden] { display: none; }
 /* Create account (step 1) and Sign in sit on top of each other, so the card is always as tall as the taller one and nothing moves when the
@@ -40,7 +44,7 @@ body.hm { padding: 0; }
 @media (min-width: 860px) {
   .hm-hero { padding: 18px 24px 44px; }
   .hm-heroin { grid-template-columns: 1.15fr 1fr; align-items: start; gap: 48px; padding-top: 28px; }
-  .hm-card { justify-self: end; }
+  .hm-side { justify-self: end; }
 }
 
 /* The sections below the hero */

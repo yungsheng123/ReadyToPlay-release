@@ -116,6 +116,36 @@
     return Array.prototype.map.call((root || document).querySelectorAll('input[name="sport"]:checked'), function (i) { return i.value; });
   }
 
+  // The strip of logos above the card (login page and home page): up to 5 logos of registered hosts picked at random by the server
+  // (api/auth/logos, only picture ids). They are repeated enough times to fill the width and slid by exactly one run, so the loop is
+  // seamless. Nothing is shown if there are none (or the server cannot be reached). Returns a promise that never rejects.
+  function loadLogos(strip, track) {
+    if (!strip || !track) return Promise.resolve();
+    return fetch('api/auth/logos')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var ids = (data && data.logos) || [];
+        if (!ids.length) { strip.hidden = true; return; }
+        var step = 48 + 14;
+        var copies = Math.max(2, Math.ceil(Math.max(strip.clientWidth, 320) / (step * ids.length)) + 1);
+        for (var c = 0; c < copies; c++) {
+          ids.forEach(function (id) {
+            var img = new Image();
+            img.alt = '';
+            img.width = 48;
+            img.height = 48;
+            img.src = 'api/auth/logo-image?id=' + encodeURIComponent(id);
+            track.appendChild(img);
+          });
+        }
+        track.style.setProperty('--shift', '-' + (step * ids.length) + 'px');
+        track.style.setProperty('--dur', Math.round(step * ids.length / 28) + 's');   // about 28 pixels a second
+        strip.hidden = false;
+        strip.classList.add('has-logos');
+      })
+      .catch(function () { strip.hidden = true; });
+  }
+
   // A signed-in user goes to their page; "Remember me" (keep) decides whether the next visit skips the form.
   function finish(me, keep) {
     remember(me, keep);
@@ -138,7 +168,7 @@
 
   window.RtpAuth = {
     KEY: KEY, pageUrl: pageUrl, stored: stored, forget: forget, remember: remember, goIfRemembered: goIfRemembered,
-    call: call, busy: busy, addEyes: addEyes, digitsOnly: digitsOnly, loadSports: loadSports, chosenSports: chosenSports,
+    call: call, busy: busy, addEyes: addEyes, digitsOnly: digitsOnly, loadSports: loadSports, chosenSports: chosenSports, loadLogos: loadLogos,
     finish: finish, signIn: signIn, setAccessCode: setAccessCode
   };
 })();

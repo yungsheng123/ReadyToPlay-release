@@ -35,3 +35,11 @@
 .lg-tabs button { border: none; border-radius: 9px; padding: 9px 8px; font-size: 14px; background: transparent; color: var(--muted); }
 .lg-tabs button.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
 .lg-tabs[hidden] { display: none; }
+/* The sliding logos of registered hosts (login page and home page): one run of them is as wide as the shift, so the loop has no jump; the ends fade out */
+.lg-strip { height: 56px; overflow: hidden;
+            -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.lg-strip[hidden] { display: none; }
+.lg-track { display: flex; gap: 14px; width: max-content; padding: 4px 0; animation: lgSlide var(--dur, 14s) linear infinite; }
+.lg-track img { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--field); box-shadow: 0 0 0 2px var(--line); }
+@keyframes lgSlide { from { transform: translateX(0); } to { transform: translateX(var(--shift, -300px)); } }
+@media (prefers-reduced-motion: reduce) { .lg-track { animation: none; } }

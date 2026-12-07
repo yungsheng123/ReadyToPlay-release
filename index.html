@@ -39,6 +39,10 @@
                 </ul>
             </div>
 
+            <div class="hm-side">
+            <!-- The logos of registered hosts, sliding (up to 5 picked at random by api/auth/logos; nothing shows when there are none). The room is kept
+                 from the start so the card does not jump when they arrive. -->
+            <div class="lg-strip hm-strip" id="logoStrip" aria-hidden="true"><div class="lg-track" id="logoTrack"></div></div>
             <section id="signup" class="lg-card hm-card" aria-label="Create an account or sign in">
                 <div class="lg-tabs" role="tablist">
                     <button type="button" id="tabSignUp" class="on" role="tab" aria-selected="true" aria-controls="formStep1 formStep2">Create account</button>
@@ -98,6 +102,7 @@
 
                 <noscript><p class="lg-note">Creating a page needs JavaScript. <a href="login.html">Sign in or create an account here</a>.</p></noscript>
             </section>
+            </div>
         </div>
     </header>
 

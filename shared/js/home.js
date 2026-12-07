@@ -10,6 +10,7 @@
   A.addEyes(document);
   A.digitsOnly(['suPin', 'suPin2', 'pcPin', 'pcPin2']);
   A.loadSports(document.querySelector('#formStep2 .lg-sport'));
+  A.loadLogos(el('logoStrip'), el('logoTrack'));   // the sliding logos of registered hosts above the card
 
   function message(text) {
     el('err').style.display = text ? 'block' : 'none';
