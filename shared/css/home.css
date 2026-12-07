@@ -71,14 +71,15 @@ body.hm { padding: 0; }
 @media (min-width: 720px) { .hm-sticky { display: none; } .hm-foot { padding-bottom: 28px; } }
 
 /* The feature rows: text and a phone-framed screenshot, the picture swapping sides on every other row (from 720 px; on a phone the text comes first) */
-.hm-row { display: grid; gap: 18px; align-items: center; margin: 0 0 34px; }
+/* On a phone each row is one card (text, then its picture close below it), with more room between cards than inside one. */
+.hm-row { display: grid; gap: 14px; align-items: center; margin: 0 0 22px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 16px 20px; }
 .hm-text h3 { margin: 0 0 8px; font-size: 22px; line-height: 1.2; }
 .hm-text p { margin: 0 0 8px; line-height: 1.5; }
 .hm-text p.hm-eg { margin-top: 12px; padding: 8px 12px; display: inline-block; border-radius: 10px; background: var(--paid-bg); color: var(--green-text); font-size: 14px; }
 .hm-shotwrap { justify-self: center; padding: 9px; border-radius: 34px; background: #14301c; box-shadow: 0 10px 30px rgba(15, 61, 34, .28); }
-.hm-shot { display: block; width: min(100%, 270px); height: auto; border-radius: 26px; background: var(--card); }
+.hm-shot { display: block; width: 270px; max-width: 100%; height: auto; border-radius: 26px; background: var(--card); }
 @media (min-width: 720px) {
-  .hm-row { grid-template-columns: 1fr 1fr; gap: 56px; margin-bottom: 52px; }
+  .hm-row { grid-template-columns: 1fr 1fr; gap: 56px; margin-bottom: 52px; background: none; border: 0; border-radius: 0; padding: 0; }
   .hm-row:nth-of-type(even) .hm-text { order: 2; }
   .hm-text h3 { font-size: 26px; }
   .hm-text p { font-size: 17px; }
